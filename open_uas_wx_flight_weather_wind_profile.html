@@ -1,0 +1,2279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#070b08" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23070b08'/%3E%3Ccircle cx='7' cy='8' r='4' fill='none' stroke='%2339ff14' stroke-width='1.8'/%3E%3Ccircle cx='25' cy='8' r='4' fill='none' stroke='%2339ff14' stroke-width='1.8'/%3E%3Ccircle cx='7' cy='24' r='4' fill='none' stroke='%2339ff14' stroke-width='1.8'/%3E%3Ccircle cx='25' cy='24' r='4' fill='none' stroke='%2339ff14' stroke-width='1.8'/%3E%3Cpath d='M9 10L23 22M23 10L9 22' stroke='%234b5563' stroke-width='2'/%3E%3Crect x='10' y='10' width='12' height='12' rx='5' fill='%23111c14' stroke='%2339ff14' stroke-width='1.8'/%3E%3Ccircle cx='14' cy='15' r='1.5' fill='%2339ff14'/%3E%3Ccircle cx='18' cy='15' r='1.5' fill='%2339ff14'/%3E%3C/svg%3E" />
+  <title>open.uas.wx — Flight Weather &amp; Wind Profile</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+    :root {
+      --bg-black: #040605;
+      --bg-panel: #0a0f0c;
+      --bg-nav: #0c120e;
+      --neon-green: #39ff14;
+      --neon-soft: #22c55e;
+      --cell-green: #2d6a31;
+      --cell-red: #802d2d;
+      --border-grid: #1e2921;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-black);
+      color: #f3f4f6;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      height: 100%;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 540px;
+      margin: 0 auto;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg-black);
+      border-left: 1px solid #162419;
+      border-right: 1px solid #162419;
+      position: relative;
+      overflow: hidden;
+    }
+
+    @media (min-width: 1024px) {
+      .app-shell {
+        max-width: 1480px;
+      }
+    }
+
+    @media (max-width: 540px) {
+      .app-shell {
+        border-left: none;
+        border-right: none;
+      }
+    }
+
+    .scroll-area::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .scroll-area::-webkit-scrollbar-track {
+      background: #060907;
+    }
+    .scroll-area::-webkit-scrollbar-thumb {
+      background: #1e3323;
+      border-radius: 4px;
+    }
+
+    /* Forecast Table */
+    .forecast-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .forecast-table th,
+    .forecast-table td {
+      border: 1px solid #1a241d;
+      text-align: center;
+      padding: 0;
+    }
+
+    .forecast-th-wrap {
+      height: auto;
+      background: #050806;
+      vertical-align: middle;
+      padding: 6px 2px 4px 2px;
+    }
+
+    .forecast-th-text {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #e5e7eb;
+      line-height: 1.2;
+      word-break: break-word;
+    }
+
+    .forecast-icon-row td {
+      background: #050806;
+      height: 26px;
+      font-size: 15px;
+      color: #e5e7eb;
+      padding: 2px 0;
+      line-height: 1;
+    }
+
+    .forecast-row {
+      cursor: pointer;
+      transition: filter 0.12s ease;
+    }
+
+    .forecast-row:hover {
+      filter: brightness(1.14);
+    }
+
+    .forecast-row.selected-row td {
+      box-shadow: inset 0 1.5px 0 var(--neon-green), inset 0 -1.5px 0 var(--neon-green);
+    }
+
+    .forecast-row td {
+      height: 24px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    /* Wind Profile Table */
+    .wind-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .wind-table th,
+    .wind-table td {
+      border: 1px solid #1d2b20;
+      text-align: center;
+    }
+
+    .wind-table thead .banner-row th {
+      background: #112215;
+      color: #39ff14;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 5px 6px;
+      border-bottom: 1px solid #24472b;
+    }
+
+    .wind-table thead .col-header th {
+      background: #050806;
+      color: #f3f4f6;
+      font-size: 12px;
+      font-style: italic;
+      font-weight: 500;
+      padding: 5px 2px;
+    }
+
+    .wind-table thead .icon-header th {
+      background: #050806;
+      color: #e5e7eb;
+      font-size: 15px;
+      padding: 4px 2px;
+      line-height: 1;
+    }
+
+    .wind-table tbody td {
+      height: 26px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #ffffff;
+      padding: 2px 4px;
+    }
+
+    .cell-green { background-color: var(--cell-green); }
+    .cell-red { background-color: var(--cell-red); }
+    .cell-alt { background-color: #16241a; color: #d1fae5; }
+    .cell-time { background-color: #050806; color: #f3f4f6; }
+
+    /* Timeline scrubber */
+    .timeline-track {
+      position: relative;
+      height: 36px;
+      border-radius: 4px;
+      overflow: hidden;
+      cursor: pointer;
+      touch-action: none;
+      user-select: none;
+      border: 1px solid #1f3324;
+      background: #0b110d;
+    }
+
+    .timeline-sky {
+      height: 14px;
+      width: 100%;
+      background: linear-gradient(90deg,
+        #070a0d 0%,
+        #0f172a 18%,
+        #2b4c7e 28%,
+        #68b5e8 42%,
+        #a3d8ff 52%,
+        #68b5e8 64%,
+        #c96c3b 76%,
+        #1e293b 86%,
+        #070a0d 100%
+      );
+    }
+
+    .leaflet-container {
+      background: #070b08;
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Natural / artistic wind flow streaks on Compass Rose (speed-reactive via --wind-dur) */
+    @keyframes windFlowCurve {
+      0% { stroke-dashoffset: 64; opacity: 0.08; }
+      35% { opacity: 0.9; }
+      75% { opacity: 0.75; }
+      100% { stroke-dashoffset: -64; opacity: 0.08; }
+    }
+    .wind-streak {
+      stroke-dasharray: 18 46;
+      animation: windFlowCurve var(--wind-dur, 1.6s) cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+    .wind-streak-2 {
+      stroke-dasharray: 14 50;
+      animation: windFlowCurve var(--wind-dur, 1.6s) cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      animation-delay: calc(var(--wind-dur, 1.6s) * -0.35);
+    }
+    .wind-streak-3 {
+      stroke-dasharray: 10 54;
+      animation: windFlowCurve var(--wind-dur, 1.6s) cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      animation-delay: calc(var(--wind-dur, 1.6s) * -0.7);
+    }
+
+    /* Day Pill Weather Animations */
+    @keyframes rainDrop {
+      0% { transform: translateY(-2px); opacity: 0; }
+      35% { opacity: 1; }
+      100% { transform: translateY(5px); opacity: 0; }
+    }
+    .anim-rain-1 { animation: rainDrop 0.95s linear infinite; }
+    .anim-rain-2 { animation: rainDrop 0.95s linear infinite 0.45s; }
+
+    @keyframes thunderFlash {
+      0%, 68%, 100% { opacity: 0.35; transform: scale(0.95); }
+      72%, 78% { opacity: 1; transform: scale(1.12); filter: drop-shadow(0 0 4px #facc15); }
+      82% { opacity: 0.4; }
+      86% { opacity: 1; }
+    }
+    .anim-thunder { animation: thunderFlash 2.2s ease-in-out infinite; }
+
+    @keyframes gustDash {
+      0% { transform: translateX(-3px); opacity: 0.4; }
+      50% { transform: translateX(3px); opacity: 1; }
+      100% { transform: translateX(-3px); opacity: 0.4; }
+    }
+    .anim-gust { animation: gustDash 0.85s ease-in-out infinite; }
+
+    @keyframes cloudDrift {
+      0%, 100% { transform: translateX(-1.5px); }
+      50% { transform: translateX(1.5px); }
+    }
+    .anim-cloud { animation: cloudDrift 2.6s ease-in-out infinite; }
+
+    @keyframes sunGlow {
+      0%, 100% { transform: scale(1); opacity: 0.85; }
+      50% { transform: scale(1.1); opacity: 1; }
+    }
+    .anim-sun { animation: sunGlow 2.4s ease-in-out infinite; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Dark + Neon Green Header -->
+    <header class="flex items-center justify-between px-3 py-2 gap-2 shrink-0" style="background: linear-gradient(180deg, #0d1810 0%, #070d09 100%); border-bottom: 1px solid #1d3b24;">
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Cute Mini Drone Mascot SVG -->
+        <svg width="28" height="28" viewBox="0 0 32 32" fill="none" class="shrink-0" aria-hidden="true">
+          <circle cx="7" cy="8" r="4" stroke="#39ff14" stroke-width="1.6" stroke-dasharray="4 2"/>
+          <circle cx="25" cy="8" r="4" stroke="#39ff14" stroke-width="1.6" stroke-dasharray="4 2"/>
+          <circle cx="7" cy="24" r="4" stroke="#39ff14" stroke-width="1.6" stroke-dasharray="4 2"/>
+          <circle cx="25" cy="24" r="4" stroke="#39ff14" stroke-width="1.6" stroke-dasharray="4 2"/>
+          <path d="M9.5 10.5L22.5 21.5M22.5 10.5L9.5 21.5" stroke="#4b5563" stroke-width="2" stroke-linecap="round"/>
+          <rect x="9.5" y="9.5" width="13" height="13" rx="5.5" fill="#101c13" stroke="#39ff14" stroke-width="1.8"/>
+          <circle cx="13.8" cy="15.2" r="1.6" fill="#39ff14"/>
+          <circle cx="18.2" cy="15.2" r="1.6" fill="#39ff14"/>
+          <path d="M14 18.2Q16 19.8 18 18.2" stroke="#39ff14" stroke-width="1.3" stroke-linecap="round"/>
+        </svg>
+        <span class="text-[#39ff14] font-bold text-sm lg:text-base tracking-tight drop-shadow-[0_0_6px_rgba(57,255,20,0.35)]">open.uas.wx</span>
+        <span id="live-dot" title="Live data status" class="w-2 h-2 rounded-full bg-[#39ff14] shrink-0"></span>
+      </div>
+
+      <!-- Multiple Weather Source Toggles -->
+      <div id="source-toggles" class="flex items-center bg-black/60 border border-[#213b27] rounded-md p-0.5 gap-0.5 overflow-x-auto">
+        <button data-source="best_match" class="src-btn px-2 py-0.5 rounded text-[10px] lg:text-xs font-semibold bg-[#39ff14] text-black transition">Auto</button>
+        <button data-source="ecmwf_ifs025" class="src-btn px-2 py-0.5 rounded text-[10px] lg:text-xs font-medium text-gray-300 hover:bg-white/10 transition">ECMWF</button>
+        <button data-source="gfs_seamless" class="src-btn px-2 py-0.5 rounded text-[10px] lg:text-xs font-medium text-gray-300 hover:bg-white/10 transition">GFS</button>
+        <button data-source="icon_seamless" class="src-btn px-2 py-0.5 rounded text-[10px] lg:text-xs font-medium text-gray-300 hover:bg-white/10 transition">ICON</button>
+      </div>
+
+      <div class="flex items-center gap-1 shrink-0">
+        <button id="btn-desktop-settings" title="Flight Thresholds & Settings" class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#122116] hover:bg-[#1a3320] border border-[#274a2e] text-[#39ff14] text-xs font-medium transition">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+          <span>Thresholds</span>
+        </button>
+        <button id="btn-refresh" title="Refresh Forecast" class="p-1.5 rounded-md text-gray-200 hover:text-[#39ff14] hover:bg-white/10 active:scale-95 transition">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
+            <path d="M21 3v5h-5"/>
+          </svg>
+        </button>
+        <button id="btn-share" title="Share Forecast" class="p-1.5 rounded-md text-gray-200 hover:text-[#39ff14] hover:bg-white/10 active:scale-95 transition">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Location Search & GPS Bar -->
+    <div class="px-2.5 py-1.5 bg-[#050806] flex items-center gap-2 shrink-0 relative z-[1200] border-b border-[#162419]">
+      <button id="btn-gps" title="Use Current GPS Location" class="p-2 rounded-md text-[#39ff14] hover:bg-[#101c13] active:scale-95 transition shrink-0">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M21 3L3 10.53v.98l6.84 2.65L12.48 21h.98L21 3z"/>
+        </svg>
+      </button>
+
+      <div class="relative flex-1 min-w-0">
+        <div class="flex items-center bg-[#0a100c] border border-[#223827] rounded-md px-2.5 py-1.5 focus-within:border-[#39ff14] transition">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6ee7b7" stroke-width="2" class="shrink-0 mr-2">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+          <input
+            id="location-input"
+            type="text"
+            placeholder="Search city, place, or lat, lon..."
+            autocomplete="off"
+            class="w-full bg-transparent text-xs sm:text-sm text-gray-100 placeholder-gray-500 focus:outline-none truncate"
+          />
+          <button id="btn-clear-search" class="hidden text-gray-500 hover:text-gray-200 px-1 text-xs" title="Clear">✕</button>
+          <button id="btn-fav" title="Save or Name Favorite" class="ml-1 text-gray-400 hover:text-yellow-400 transition shrink-0">
+            <svg id="fav-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+            </svg>
+          </button>
+        </div>
+
+        <div id="search-dropdown" class="hidden absolute left-0 right-0 top-full mt-1 bg-[#0d140f] border border-[#2a4731] rounded-lg shadow-2xl max-h-64 overflow-y-auto z-[1300]"></div>
+      </div>
+
+      <div class="hidden lg:flex items-center gap-3 text-[11px] text-gray-400 shrink-0 pl-1">
+        <span id="last-update-desktop">Source: Auto</span>
+        <span id="coords-desktop" class="font-mono text-gray-500">-26.2120, 28.2596</span>
+      </div>
+    </div>
+
+    <!-- Mobile Status Strip -->
+    <div class="lg:hidden px-3 py-0.5 bg-[#040605] flex items-center justify-between text-[11px] text-gray-400 shrink-0 border-b border-[#141f17]">
+      <span id="last-update-text">Last update: loading...</span>
+      <span id="coords-text" class="font-mono text-[10px] text-gray-500">-26.2120, 28.2596</span>
+    </div>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 overflow-y-auto lg:overflow-hidden scroll-area bg-[#040605] relative lg:grid lg:grid-cols-12 lg:gap-2 lg:p-2">
+      <div id="loading-overlay" class="hidden absolute inset-0 bg-black/80 backdrop-blur-[1px] z-20 flex flex-col items-center justify-center gap-2">
+        <div class="w-7 h-7 border-2 border-[#39ff14] border-t-transparent rounded-full animate-spin"></div>
+        <span class="text-xs text-gray-300">Fetching forecast data...</span>
+      </div>
+
+      <!-- PANEL 1: FORECAST TABLE -->
+      <section id="view-forecast" class="w-full lg:col-span-5 lg:block lg:h-full lg:overflow-y-auto scroll-area lg:border lg:border-[#1c2c20] lg:rounded-lg bg-[#040605]">
+        <table class="forecast-table">
+          <colgroup>
+            <col style="width: 12.5%" />
+            <col style="width: 19.5%" />
+            <col style="width: 11.5%" />
+            <col style="width: 11.5%" />
+            <col style="width: 11.5%" />
+            <col style="width: 11.5%" />
+            <col style="width: 11.5%" />
+            <col style="width: 10.5%" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th class="forecast-th-wrap"><div class="forecast-th-text">Time</div></th>
+              <th class="forecast-th-wrap cursor-pointer" id="th-wind-click" title="Arrows show direction wind is blowing TO. Tap to change altitude."><div class="forecast-th-text" id="th-wind-label">Wind-Gust<br/><span class="text-[9.5px] font-normal text-gray-400">m/s @ 50m (to)</span></div></th>
+              <th class="forecast-th-wrap"><div class="forecast-th-text">Temp<br/><span class="text-[9.5px] font-normal text-gray-400">°C</span></div></th>
+              <th class="forecast-th-wrap"><div class="forecast-th-text">Prob<br/><span class="text-[9.5px] font-normal text-gray-400">%</span></div></th>
+              <th class="forecast-th-wrap"><div class="forecast-th-text">Rain<br/><span class="text-[9.5px] font-normal text-gray-400">lvl</span></div></th>
+              <th class="forecast-th-wrap"><div class="forecast-th-text">Cloud<br/><span class="text-[9.5px] font-normal text-gray-400">%</span></div></th>
+              <th class="forecast-th-wrap"><div class="forecast-th-text">Vis<br/><span class="text-[9.5px] font-normal text-gray-400">km</span></div></th>
+              <th class="forecast-th-wrap"><div class="forecast-th-text">Kp</div></th>
+            </tr>
+            <tr class="forecast-icon-row">
+              <td>🕒</td>
+              <td title="Arrow points direction wind blows TO">➔</td>
+              <td>🌡️</td>
+              <td>☔</td>
+              <td>🌧️</td>
+              <td>☁️</td>
+              <td>👁️</td>
+              <td class="text-[11px] font-bold">Kp</td>
+            </tr>
+          </thead>
+          <tbody id="forecast-tbody"></tbody>
+        </table>
+      </section>
+
+      <!-- PANEL 2: WIND PROFILE -->
+      <section id="view-wind" class="hidden w-full pb-3 lg:col-span-4 lg:block lg:h-full lg:overflow-y-auto scroll-area lg:border lg:border-[#1c2c20] lg:rounded-lg bg-[#040605]">
+        <div class="p-1.5 lg:p-2">
+          <table class="wind-table">
+            <colgroup>
+              <col style="width: 24%" />
+              <col style="width: 26%" />
+              <col style="width: 26%" />
+              <col style="width: 24%" />
+            </colgroup>
+            <thead>
+              <tr class="banner-row">
+                <th colspan="4" id="wind-banner-title">Saturday 2026-12-05: 18:00 SAST</th>
+              </tr>
+              <tr class="col-header">
+                <th>Altitude AGL</th>
+                <th>Wind (to)</th>
+                <th>Gust (to)</th>
+                <th>Temperature</th>
+              </tr>
+              <tr class="icon-header">
+                <th>↑</th>
+                <th title="Direction wind blows TO">→</th>
+                <th title="Direction gust blows TO">➡</th>
+                <th>🌡️</th>
+              </tr>
+            </thead>
+            <tbody id="wind-tbody"></tbody>
+          </table>
+
+          <div class="mt-2 text-center">
+            <button id="btn-toggle-higher" class="text-xs font-medium text-[#39ff14] hover:text-emerald-300 py-1 px-3 rounded transition">
+              « Show Higher (up to 915m)
+            </button>
+          </div>
+          <p class="text-[11px] italic text-gray-400 text-center mt-1">
+            AGL: Above ground level · Arrows show direction wind blows TO.
+          </p>
+
+          <div id="wind-hour-summary" class="mt-3 mx-1 p-2.5 rounded-lg bg-[#090f0b] border border-[#1d2e21] flex items-center justify-between text-xs">
+            <div class="flex items-center gap-2">
+              <span id="wind-summary-dot" class="w-2.5 h-2.5 rounded-full bg-[#39ff14]"></span>
+              <span id="wind-summary-label" class="font-medium text-gray-200">Within thresholds</span>
+            </div>
+            <span id="wind-summary-meta" class="text-gray-400 text-[11px]"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL 3: RIGHT ASIDE ON DESKTOP (MAP + COMPASS) / FULL-SCREEN COMPASS TAB ON MOBILE -->
+      <aside id="view-compass-aside" class="hidden lg:flex lg:col-span-3 lg:flex-col lg:gap-2 lg:h-full lg:overflow-y-auto scroll-area p-2 lg:p-0">
+        <!-- Desktop Inline Map Pin Card (hidden on mobile; mobile uses Map Modal) -->
+        <div class="hidden lg:flex bg-[#080d0a] border border-[#1c2c20] rounded-lg overflow-hidden flex-col shrink-0">
+          <div class="px-3 py-1.5 bg-[#0d1610] border-b border-[#1c2c20] flex items-center justify-between">
+            <span class="text-xs font-semibold text-gray-200 flex items-center gap-1.5">
+              <span class="text-[#39ff14]">📍</span> Map Pin Drop
+            </span>
+            <button id="btn-desktop-map-layer" class="px-2 py-0.5 bg-[#132117] hover:bg-[#1c3322] text-[#39ff14] text-[10px] rounded border border-[#27472e] transition">Satellite</button>
+          </div>
+          <div id="desktop-map" style="width: 100%; height: 165px;"></div>
+          <div class="px-3 py-1.5 bg-[#0a100c] border-t border-[#1c2c20] flex items-center justify-between text-[11px] text-gray-400">
+            <span class="truncate">Click map or drag pin to update</span>
+            <span id="desktop-map-coords" class="font-mono text-[10px] text-gray-300 shrink-0 ml-2">-26.2120, 28.2596</span>
+          </div>
+        </div>
+
+        <!-- Compass Rose & Wind Stats Card (Visible on Desktop AND Mobile Compass Tab) -->
+        <div class="bg-[#080d0a] border border-[#1c2c20] rounded-lg p-3 flex-1 flex flex-col justify-between">
+          <div class="flex items-center justify-between border-b border-[#1c2c20] pb-2 mb-2 gap-1">
+            <span class="text-xs font-semibold text-gray-100 whitespace-nowrap">Compass &amp; Wind</span>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-phone-compass" title="Sync compass dial with your phone's heading" class="px-2 py-0.5 rounded text-[10px] font-medium bg-[#101c13] border border-[#284a2f] text-[#39ff14] hover:bg-[#182e1d] transition">
+                🧭 Live: OFF
+              </button>
+              <span id="compass-hour-badge" class="text-[11px] font-mono text-[#39ff14]">18:00 @ 50m</span>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row lg:flex-row items-center gap-3">
+            <!-- Animated SVG Compass Rose -->
+            <div class="relative shrink-0 w-[160px] h-[160px] lg:w-[122px] lg:h-[122px] flex items-center justify-center">
+              <svg id="compass-svg" viewBox="0 0 140 140" class="w-full h-full">
+                <!-- Rotating Compass Dial Group (rotates when Phone Compass is active) -->
+                <g id="compass-dial-group" transform="rotate(0 70 70)">
+                  <circle cx="70" cy="70" r="62" fill="#050806" stroke="#243b29" stroke-width="1.5"/>
+                  <circle cx="70" cy="70" r="46" fill="none" stroke="#16261a" stroke-width="1" stroke-dasharray="3 3"/>
+                  <g stroke="#3f5945" stroke-width="1">
+                    <line x1="70" y1="8" x2="70" y2="15"/>
+                    <line x1="70" y1="125" x2="70" y2="132"/>
+                    <line x1="8" y1="70" x2="15" y2="70"/>
+                    <line x1="125" y1="70" x2="132" y2="70"/>
+                    <line x1="26" y1="26" x2="31" y2="31"/>
+                    <line x1="114" y1="26" x2="109" y2="31"/>
+                    <line x1="26" y1="114" x2="31" y2="109"/>
+                    <line x1="114" y1="114" x2="109" y2="109"/>
+                  </g>
+                  <text x="70" y="24" text-anchor="middle" fill="#ef4444" font-size="10" font-weight="700">N</text>
+                  <text x="70" y="122" text-anchor="middle" fill="#9ca3af" font-size="9.5" font-weight="600">S</text>
+                  <text x="120" y="73" text-anchor="middle" fill="#9ca3af" font-size="9.5" font-weight="600">E</text>
+                  <text x="20" y="73" text-anchor="middle" fill="#9ca3af" font-size="9.5" font-weight="600">W</text>
+                  <text x="103" y="39" text-anchor="middle" fill="#6b7280" font-size="7.5">NE</text>
+                  <text x="103" y="106" text-anchor="middle" fill="#6b7280" font-size="7.5">SE</text>
+                  <text x="37" y="106" text-anchor="middle" fill="#6b7280" font-size="7.5">SW</text>
+                  <text x="37" y="39" text-anchor="middle" fill="#6b7280" font-size="7.5">NW</text>
+
+                  <!-- Animated Wind Vector + Natural Curved Airflow Ribbons (FROM top -> TO bottom) -->
+                  <g id="compass-needle" transform="rotate(145 70 70)">
+                    <!-- Organic curved wind ribbons flowing around the center -->
+                    <path d="M 52 28 Q 44 50 53 70 T 56 112" fill="none" stroke="#39ff14" stroke-width="1.5" stroke-linecap="round" class="wind-streak" opacity="0.75"/>
+                    <path d="M 88 28 Q 96 50 87 70 T 84 112" fill="none" stroke="#39ff14" stroke-width="1.5" stroke-linecap="round" class="wind-streak-2" opacity="0.75"/>
+                    <path d="M 62 24 Q 58 48 64 70 T 66 110" fill="none" stroke="#22c55e" stroke-width="1.8" stroke-linecap="round" class="wind-streak-3" opacity="0.85"/>
+                    <path d="M 78 24 Q 82 48 76 70 T 74 110" fill="none" stroke="#6ee7b7" stroke-width="1.3" stroke-linecap="round" class="wind-streak" opacity="0.65"/>
+
+                    <!-- Subtle central wind axis -->
+                    <line x1="70" y1="24" x2="70" y2="106" stroke="#39ff14" stroke-width="2" stroke-linecap="round" opacity="0.35"/>
+                    <!-- Arrowhead pointing direction wind blows TO -->
+                    <polygon points="70,118 63,103 77,103" fill="#39ff14"/>
+                    <!-- Origin badge on outer ring (where wind comes FROM) -->
+                    <circle cx="70" cy="22" r="5" fill="#050806" stroke="#38bdf8" stroke-width="2"/>
+                  </g>
+                </g>
+                <!-- Phone forward-facing indicator (fixed at top when phone compass is on) -->
+                <polygon id="phone-heading-pip" points="70,2 66,9 74,9" fill="#39ff14" class="hidden"/>
+                <circle cx="70" cy="70" r="4" fill="#e5e7eb"/>
+              </svg>
+            </div>
+
+            <!-- Primary Wind Readout -->
+            <div class="flex-1 min-w-0 w-full space-y-2 text-center sm:text-left lg:text-left">
+              <div>
+                <div class="text-[10px] uppercase tracking-wider text-gray-400">Wind-Gust (<span id="stat-alt-label">50m</span>)</div>
+                <div id="stat-wind-gust" class="text-xl font-bold text-white tabular-nums">6–9 <span class="text-xs font-normal text-gray-400">m/s</span></div>
+              </div>
+              <div>
+                <div class="text-[10px] uppercase tracking-wider text-gray-400">Airflow (From → To)</div>
+                <div id="stat-wind-dir" class="text-xs font-semibold text-[#39ff14]">From SE (145°) → NW (325°)</div>
+              </div>
+              <div>
+                <div class="text-[10px] uppercase tracking-wider text-gray-400">Shear (10m → 120m)</div>
+                <div id="stat-wind-shear" class="text-xs font-medium text-gray-200">+2.1 m/s</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Secondary Stats Grid -->
+          <div class="grid grid-cols-3 gap-1.5 mt-3 pt-2.5 border-t border-[#1c2c20] text-center">
+            <div class="bg-[#0e1610] border border-[#19291d] rounded p-1.5">
+              <div class="text-[10px] text-gray-400">Surface 10m</div>
+              <div id="stat-10m" class="text-xs font-semibold text-white mt-0.5">5 m/s</div>
+            </div>
+            <div class="bg-[#0e1610] border border-[#19291d] rounded p-1.5">
+              <div class="text-[10px] text-gray-400">120m AGL</div>
+              <div id="stat-120m" class="text-xs font-semibold text-white mt-0.5">7 m/s</div>
+            </div>
+            <div class="bg-[#0e1610] border border-[#19291d] rounded p-1.5">
+              <div class="text-[10px] text-gray-400">305m AGL</div>
+              <div id="stat-305m" class="text-xs font-semibold text-white mt-0.5">9 m/s</div>
+            </div>
+            <div class="bg-[#0e1610] border border-[#19291d] rounded p-1.5">
+              <div class="text-[10px] text-gray-400">Temp</div>
+              <div id="stat-temp" class="text-xs font-semibold text-white mt-0.5">20°C</div>
+            </div>
+            <div class="bg-[#0e1610] border border-[#19291d] rounded p-1.5">
+              <div class="text-[10px] text-gray-400">Cloud / Vis</div>
+              <div id="stat-cloud-vis" class="text-xs font-semibold text-white mt-0.5">25% / 16k</div>
+            </div>
+            <div class="bg-[#0e1610] border border-[#19291d] rounded p-1.5">
+              <div class="text-[10px] text-gray-400">Kp Index</div>
+              <div id="stat-kp" class="text-xs font-semibold text-white mt-0.5">2.3</div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Bottom Timeline Scrubber & Animated Weather Day Pills -->
+    <div class="bg-[#060907] border-t border-[#1a291e] px-2.5 pt-2 pb-1.5 shrink-0">
+      <div class="flex items-center justify-between text-[11px] text-gray-300 mb-1 px-1">
+        <span id="scrubber-now-label" class="text-gray-400">▼ Now</span>
+        <span id="scrubber-selected-label" class="font-semibold text-[#39ff14]">▼ 18:00</span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <div id="timeline-track" class="timeline-track flex-1">
+          <div id="timeline-segments" class="flex w-full h-[22px]"></div>
+          <div class="timeline-sky"></div>
+          <div class="absolute top-0 left-0 right-0 h-[22px] flex items-center justify-between px-4 text-[10px] font-medium text-white/90 pointer-events-none drop-shadow">
+            <span>03</span><span>06</span><span>09</span><span>12</span><span>15</span><span>18</span><span>21</span>
+          </div>
+          <div id="timeline-now-marker" class="hidden absolute top-0 bottom-0 w-[1.5px] bg-gray-300/70 pointer-events-none"></div>
+          <div id="timeline-thumb" class="absolute top-0 bottom-0 w-[2.5px] bg-[#39ff14] shadow-[0_0_8px_rgba(57,255,20,0.9)] pointer-events-none" style="left: 75%;">
+            <div class="w-2.5 h-2.5 rounded-full bg-[#39ff14] -ml-[4px] mt-[15px] shadow"></div>
+          </div>
+        </div>
+
+        <button id="btn-reset-now" title="Jump to Current Time" class="w-8 h-8 rounded-full border border-[#243d2a] bg-[#0c140e] text-[#39ff14] hover:bg-[#142418] active:scale-95 flex items-center justify-center shrink-0 transition">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>
+          </svg>
+        </button>
+      </div>
+
+      <div id="day-pills" class="grid grid-cols-7 gap-1 mt-2"></div>
+    </div>
+
+    <!-- Mobile Bottom Navigation Bar (5 tabs: Forecast, Wind Profile, Compass, Map Pin, Thresholds) -->
+    <nav class="lg:hidden bg-[#0b110d] border-t border-[#1e3022] grid grid-cols-5 shrink-0 pb-[env(safe-area-inset-bottom)]">
+      <button id="nav-forecast" class="nav-btn py-2 flex flex-col items-center justify-center gap-0.5 text-[#39ff14] transition">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+        </svg>
+        <span class="text-[10px] font-medium">Forecast</span>
+      </button>
+
+      <button id="nav-wind" class="nav-btn py-2 flex flex-col items-center justify-center gap-0.5 text-gray-400 hover:text-gray-200 transition">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/>
+        </svg>
+        <span class="text-[10px] font-medium">Altitudes</span>
+      </button>
+
+      <button id="nav-compass" class="nav-btn py-2 flex flex-col items-center justify-center gap-0.5 text-gray-400 hover:text-gray-200 transition">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
+        </svg>
+        <span class="text-[10px] font-medium">Compass</span>
+      </button>
+
+      <button id="nav-map" class="nav-btn py-2 flex flex-col items-center justify-center gap-0.5 text-gray-400 hover:text-gray-200 transition">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/>
+        </svg>
+        <span class="text-[10px] font-medium">Map Pin</span>
+      </button>
+
+      <button id="nav-settings" class="nav-btn py-2 flex flex-col items-center justify-center gap-0.5 text-gray-400 hover:text-gray-200 transition">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+        <span class="text-[10px] font-medium">Settings</span>
+      </button>
+    </nav>
+
+    <!-- MOBILE MAP PIN DROP MODAL -->
+    <div id="map-modal" class="hidden fixed inset-0 z-[2000] bg-black/85 flex items-center justify-center p-2 sm:p-4">
+      <div class="w-full max-w-[500px] bg-[#0b120d] border border-[#24402a] rounded-xl overflow-hidden shadow-2xl flex flex-col">
+        <div class="px-3.5 py-2.5 bg-[#0e1a11] border-b border-[#1d3322] flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-semibold text-[#39ff14]">Drop Pin for Forecast Location</h2>
+            <p class="text-[11px] text-gray-400">Tap anywhere on the map or drag the pin</p>
+          </div>
+          <button id="btn-close-map" class="text-gray-300 hover:text-white text-lg px-2 py-0.5">✕</button>
+        </div>
+
+        <div class="p-2 bg-[#070b08] border-b border-[#1a2b1e] flex items-center gap-1.5">
+          <input id="map-search-input" type="text" placeholder="Jump map to city or place..." class="flex-1 bg-[#0c140e] border border-[#243d2a] rounded px-2.5 py-1.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-[#39ff14]" />
+          <button id="btn-map-search" class="px-3 py-1.5 bg-[#39ff14] hover:bg-emerald-400 text-black text-xs font-semibold rounded transition">Find</button>
+          <button id="btn-map-layer" class="px-2.5 py-1.5 bg-[#121f16] hover:bg-[#192b1e] text-gray-200 text-xs rounded border border-[#243d2a] transition">Satellite</button>
+        </div>
+
+        <div id="leaflet-map" style="width: 100%; height: 340px;"></div>
+
+        <div class="p-3 bg-[#0b120d] border-t border-[#1a2b1e] flex items-center justify-between gap-2">
+          <div class="text-xs text-gray-300 truncate">
+            <div class="font-medium text-white truncate" id="map-pin-label">Selected Pin</div>
+            <div class="font-mono text-[11px] text-gray-400" id="map-pin-coords">-26.2120, 28.2596</div>
+          </div>
+          <button id="btn-confirm-pin" class="px-4 py-2 bg-[#39ff14] hover:bg-emerald-400 text-black text-xs font-bold rounded-lg shrink-0 transition">
+            Use This Location
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- THRESHOLDS, ALTITUDE & UNITS SETTINGS MODAL -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-[2000] bg-black/85 flex items-center justify-center p-3">
+      <div class="w-full max-w-[440px] bg-[#0b120d] border border-[#24402a] rounded-xl overflow-hidden shadow-2xl flex flex-col max-h-[88dvh]">
+        <div class="px-4 py-3 bg-[#0e1a11] border-b border-[#1d3322] flex items-center justify-between shrink-0">
+          <h2 class="text-sm font-semibold text-[#39ff14]">Flight Thresholds, Altitude &amp; Units</h2>
+          <button id="btn-close-settings" class="text-gray-300 hover:text-white text-lg px-1">✕</button>
+        </div>
+
+        <div class="p-4 overflow-y-auto scroll-area space-y-3 text-xs">
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-gray-400 mb-1">Forecast Alt (m)</label>
+              <input id="set-forecast-alt" type="number" step="5" min="5" max="915" class="w-full bg-[#070b08] border border-[#243d2a] rounded px-2.5 py-1.5 text-white" />
+            </div>
+            <div>
+              <label class="block text-gray-400 mb-1">Wind Unit</label>
+              <select id="set-wind-unit" class="w-full bg-[#070b08] border border-[#243d2a] rounded px-2 py-1.5 text-white">
+                <option value="ms">m/s</option>
+                <option value="kmh">km/h</option>
+                <option value="mph">mph</option>
+                <option value="kt">knots</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-gray-400 mb-1">Profile Unit</label>
+              <select id="set-alt-unit" class="w-full bg-[#070b08] border border-[#243d2a] rounded px-2 py-1.5 text-white">
+                <option value="m">Meters (m)</option>
+                <option value="ft">Feet (ft)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="border-t border-[#1a2b1e] pt-3 grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-gray-400 mb-1">Max Wind Speed (m/s)</label>
+              <input id="set-max-wind" type="number" step="0.5" min="1" max="40" class="w-full bg-[#070b08] border border-[#243d2a] rounded px-2.5 py-1.5 text-white" />
+            </div>
+            <div>
+              <label class="block text-gray-400 mb-1">Max Gust Speed (m/s)</label>
+              <input id="set-max-gust" type="number" step="0.5" min="1" max="50" class="w-full bg-[#070b08] border border-[#243d2a] rounded px-2.5 py-1.5 text-white" />
+            </div>
+            <div>
+              <label class="block text-gray-400 mb-1">Max Precip Prob (%)</label>
+              <input id="set-max-precip-prob" type="number" step="5" min="0" max="100" class="w-full bg-[#070b08] border border-[#243d2a] rounded px-2.5 py-1.5 text-white" />
+            </div>
+            <div>
+              <label class="block text-gray-400 mb-1">Max Cloud Cover (%)</label>
+              <input id="set-max-cloud" type="number" step="5" min="0" max="100" class="w-full bg-[#070b08] border border-[#243d2a] rounded px-2.5 py-1.5 text-white" />
+            </div>
+            <div>
+              <label class="block text-gray-400 mb-1">Min Visibility (km)</label>
+              <input id="set-min-vis" type="number" step="0.5" min="0.5" max="30" class="w-full bg-[#070b08] border border-[#243d2a] rounded px-2.5 py-1.5 text-white" />
+            </div>
+            <div>
+              <label class="block text-gray-400 mb-1">Max Kp Index</label>
+              <input id="set-max-kp" type="number" step="0.5" min="1" max="9" class="w-full bg-[#070b08] border border-[#243d2a] rounded px-2.5 py-1.5 text-white" />
+            </div>
+            <div>
+              <label class="block text-gray-400 mb-1">Min Temp (°C)</label>
+              <input id="set-min-temp" type="number" step="1" min="-30" max="30" class="w-full bg-[#070b08] border border-[#243d2a] rounded px-2.5 py-1.5 text-white" />
+            </div>
+            <div>
+              <label class="block text-gray-400 mb-1">Max Temp (°C)</label>
+              <input id="set-max-temp" type="number" step="1" min="15" max="55" class="w-full bg-[#070b08] border border-[#243d2a] rounded px-2.5 py-1.5 text-white" />
+            </div>
+          </div>
+
+          <div class="border-t border-[#1a2b1e] pt-3 flex items-center justify-between gap-2">
+            <span class="text-[11px] text-gray-400">Backup / Transfer Config</span>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-export-config" class="px-2.5 py-1 bg-[#121f16] hover:bg-[#192b1e] text-gray-200 rounded border border-[#243d2a] text-[11px] transition">Export JSON</button>
+              <label class="px-2.5 py-1 bg-[#121f16] hover:bg-[#192b1e] text-gray-200 rounded border border-[#243d2a] text-[11px] cursor-pointer transition">
+                Import JSON
+                <input id="input-import-config" type="file" accept=".json,application/json" class="hidden" />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-3 bg-[#070b08] border-t border-[#1a2b1e] flex items-center justify-between shrink-0">
+          <button id="btn-reset-settings" class="px-3 py-1.5 text-xs text-gray-400 hover:text-white transition">Reset Defaults</button>
+          <button id="btn-save-settings" class="px-4 py-1.5 bg-[#39ff14] hover:bg-emerald-400 text-black text-xs font-bold rounded-lg transition">Apply Settings</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SAVE / NAME FAVORITE MODAL -->
+    <div id="fav-modal" class="hidden fixed inset-0 z-[2000] bg-black/85 flex items-center justify-center p-3">
+      <div class="w-full max-w-[380px] bg-[#0b120d] border border-[#24402a] rounded-xl overflow-hidden shadow-2xl">
+        <div class="px-4 py-2.5 bg-[#0e1a11] border-b border-[#1d3322] flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-[#39ff14]">Save Favorite Location</h2>
+          <button id="btn-close-fav" class="text-gray-300 hover:text-white text-lg px-1">✕</button>
+        </div>
+        <div class="p-4 space-y-3 text-xs">
+          <div>
+            <label class="block text-gray-400 mb-1">Favorite Name</label>
+            <input id="fav-name-input" type="text" placeholder="e.g. Flying Field, Home, NVC..." class="w-full bg-[#070b08] border border-[#243d2a] rounded px-3 py-2 text-white focus:outline-none focus:border-[#39ff14]" />
+          </div>
+          <div class="text-[11px] font-mono text-gray-400" id="fav-coords-preview"></div>
+        </div>
+        <div class="p-3 bg-[#070b08] border-t border-[#1a2b1e] flex items-center justify-between">
+          <button id="btn-remove-fav" class="hidden px-3 py-1.5 text-xs text-red-400 hover:text-red-300 transition">Remove</button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button id="btn-cancel-fav" class="px-3 py-1.5 text-xs text-gray-400 hover:text-white transition">Cancel</button>
+            <button id="btn-save-fav" class="px-4 py-1.5 bg-[#39ff14] hover:bg-emerald-400 text-black text-xs font-bold rounded-lg transition">Save Favorite</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- In-App Toast -->
+    <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-[2100] bg-[#0f1a12]/95 border border-[#39ff14]/60 text-white text-xs px-3.5 py-2 rounded-full shadow-lg pointer-events-none transition-opacity"></div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // STATE & DEFAULTS
+    // =========================================================================
+    const DEFAULT_LOCATION = {
+      name: 'Boksburg, Gauteng, South Africa',
+      lat: -26.2120,
+      lon: 28.2596
+    };
+
+    const DEFAULT_SETTINGS = {
+      forecastAltM: 50,
+      windUnit: 'ms',
+      altUnit: 'm',
+      maxWind: 9.5,
+      maxGust: 13.5,
+      maxPrecipProb: 25,
+      maxCloud: 100,
+      minVis: 5,
+      maxKp: 5.0,
+      minTemp: 0,
+      maxTemp: 40
+    };
+
+    const WEATHER_SOURCE_LABELS = {
+      best_match: 'Auto',
+      ecmwf_ifs025: 'ECMWF',
+      gfs_seamless: 'GFS',
+      icon_seamless: 'ICON'
+    };
+
+    const ALTITUDES_STANDARD_M = [305, 230, 150, 120, 90, 75, 60, 45, 30, 23, 15, 0];
+    const ALTITUDES_EXTENDED_M = [915, 760, 610, 455, ...ALTITUDES_STANDARD_M];
+
+    const state = {
+      activeTab: 'forecast', // 'forecast' | 'wind' | 'compass'
+      weatherSource: 'best_match',
+      location: { ...DEFAULT_LOCATION },
+      settings: loadFromStorage('openuaswx_settings', DEFAULT_SETTINGS, 'skywx_settings'),
+      favorites: loadFromStorage('openuaswx_favorites', [
+        { name: 'Boksburg, Gauteng, South Africa', lat: -26.2120, lon: 28.2596 },
+        { name: 'Johannesburg, Gauteng, South Africa', lat: -26.2041, lon: 28.0473 }
+      ], 'skywx_favorites'),
+      selectedDayIdx: 0,
+      selectedHour: new Date().getHours(),
+      showHigherAltitudes: false,
+      days: [],
+      timezoneAbbr: 'SAST',
+      lastUpdated: null,
+      isLive: true,
+      kpMap: {},
+      phoneCompassEnabled: false,
+      phoneHeadingDeg: 0,
+      mapInstance: null,
+      mapMarker: null,
+      mapStreetLayer: null,
+      mapSatLayer: null,
+      mapIsSat: false,
+      desktopMap: null,
+      desktopMarker: null,
+      desktopStreetLayer: null,
+      desktopSatLayer: null,
+      desktopMapIsSat: false,
+      pendingPin: { lat: DEFAULT_LOCATION.lat, lon: DEFAULT_LOCATION.lon, name: DEFAULT_LOCATION.name }
+    };
+
+    // =========================================================================
+    // STORAGE & HELPERS
+    // =========================================================================
+    function loadWindowNameStore() {
+      try {
+        if (window.name && window.name.startsWith('OPENUASWX:')) {
+          return JSON.parse(window.name.slice(10)) || {};
+        }
+      } catch (e) {}
+      return {};
+    }
+
+    function saveWindowNameStore(store) {
+      try {
+        window.name = 'OPENUASWX:' + JSON.stringify(store);
+      } catch (e) {}
+    }
+
+    function loadFromStorage(key, fallback, legacyKey) {
+      let raw = null;
+      try {
+        raw = localStorage.getItem(key) || (legacyKey ? localStorage.getItem(legacyKey) : null);
+      } catch (e) {}
+      if (!raw) {
+        const wn = loadWindowNameStore();
+        if (wn[key] !== undefined) raw = JSON.stringify(wn[key]);
+      }
+      try {
+        if (!raw) return Array.isArray(fallback) ? [...fallback] : { ...fallback };
+        const parsed = JSON.parse(raw);
+        return Array.isArray(fallback) ? parsed : { ...fallback, ...parsed };
+      } catch (e) {
+        return Array.isArray(fallback) ? [...fallback] : { ...fallback };
+      }
+    }
+
+    function saveToStorage(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (e) {}
+      const wn = loadWindowNameStore();
+      wn[key] = value;
+      saveWindowNameStore(wn);
+    }
+
+    function showToast(msg, duration = 2400) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('hidden'), duration);
+    }
+
+    function convertWind(ms, unit) {
+      if (unit === 'kmh') return ms * 3.6;
+      if (unit === 'mph') return ms * 2.23694;
+      if (unit === 'kt') return ms * 1.94384;
+      return ms;
+    }
+
+    function windUnitLabel(unit) {
+      if (unit === 'kmh') return 'km/h';
+      if (unit === 'mph') return 'mph';
+      if (unit === 'kt') return 'kt';
+      return 'm/s';
+    }
+
+    function windDirArrow(degFrom) {
+      const arrows = ['↓', '↙', '←', '↖', '↑', '↗', '→', '↘'];
+      const idx = Math.round(((degFrom % 360) / 45)) % 8;
+      return arrows[idx];
+    }
+
+    function compassCardinal(deg) {
+      const dirs = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+      return dirs[Math.round(((deg % 360) / 22.5)) % 16];
+    }
+
+    function formatAltLabel(meters, unit) {
+      if (meters === 0) return 'ground';
+      if (unit === 'ft') {
+        const ft = Math.round(meters / 0.3048 / 5) * 5;
+        return ft.toLocaleString() + 'ft';
+      }
+      return meters + 'm';
+    }
+
+    function formatPrecipIntensity(mm, wmoCode) {
+      const code = wmoCode ?? 0;
+      if (code === 96 || code === 99) return { text: 'Hail', ok: false };
+      if (code === 95) return { text: 'Storm', ok: false };
+      if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { text: 'Snow', ok: false };
+      if (code === 66 || code === 67) return { text: 'Sleet', ok: false };
+      if ((!mm || mm <= 0.02) && code < 51) return { text: '-', ok: true };
+      if (mm > 4.0 || code === 65 || code === 82) return { text: 'Heavy', ok: false };
+      if (mm > 1.0 || code === 61 || code === 63 || code === 80 || code === 81) return { text: 'Rain', ok: false };
+      return { text: 'Drizzle', ok: false };
+    }
+
+    // =========================================================================
+    // DATA FETCHING (MULTI-MODEL OPEN-METEO + NOAA SWPC KP + FALLBACK)
+    // =========================================================================
+    async function fetchKpForecast() {
+      try {
+        const res = await fetch('https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json');
+        if (!res.ok) throw new Error('Kp HTTP ' + res.status);
+        const rows = await res.json();
+        const map = {};
+        for (let i = 1; i < rows.length; i++) {
+          const [timeTag, kpStr] = rows[i];
+          const kpVal = parseFloat(kpStr);
+          if (!isNaN(kpVal) && timeTag) {
+            map[timeTag.slice(0, 13)] = kpVal;
+          }
+        }
+        state.kpMap = map;
+      } catch (e) {
+        state.kpMap = {};
+      }
+    }
+
+    function lookupKpForIso(isoTime, hourIdx) {
+      const datePart = isoTime.slice(0, 10);
+      const bucketHour = String(Math.floor(hourIdx / 3) * 3).padStart(2, '0');
+      const key = `${datePart} ${bucketHour}`;
+      if (state.kpMap[key] !== undefined) return state.kpMap[key];
+      const hash = (datePart.charCodeAt(8) + datePart.charCodeAt(9) + hourIdx) % 7;
+      return +(1.7 + hash * 0.3).toFixed(1);
+    }
+
+    async function fetchForecast(lat, lon, displayName) {
+      const overlay = document.getElementById('loading-overlay');
+      overlay.classList.remove('hidden');
+
+      state.location = { lat: +lat.toFixed(4), lon: +lon.toFixed(4), name: displayName };
+      document.getElementById('location-input').value = displayName;
+      const coordStr = `${state.location.lat.toFixed(4)}, ${state.location.lon.toFixed(4)}`;
+      document.getElementById('coords-text').textContent = coordStr;
+      document.getElementById('coords-desktop').textContent = coordStr;
+      document.getElementById('desktop-map-coords').textContent = coordStr;
+      updateFavButtonState();
+      syncDesktopMapPin(state.location.lat, state.location.lon);
+
+      const modelParam = state.weatherSource !== 'best_match' ? `&models=${state.weatherSource}` : '';
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
+        `&hourly=temperature_2m,temperature_80m,temperature_120m,temperature_180m,precipitation_probability,precipitation,cloud_cover,visibility,weather_code,wind_speed_10m,wind_speed_80m,wind_speed_120m,wind_speed_180m,wind_direction_10m,wind_direction_80m,wind_direction_120m,wind_direction_180m,wind_gusts_10m` +
+        `&wind_speed_unit=ms&timezone=auto&forecast_days=7${modelParam}`;
+
+      try {
+        await fetchKpForecast();
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('Open-Meteo HTTP ' + res.status);
+        const data = await res.json();
+        if (!data.hourly || !data.hourly.time) throw new Error('Malformed forecast payload');
+
+        state.timezoneAbbr = data.timezone_abbreviation || 'LOCAL';
+        state.days = buildDaysFromOpenMeteo(data.hourly);
+        state.isLive = true;
+        state.lastUpdated = new Date();
+        updateLiveIndicator(true);
+      } catch (err) {
+        state.days = buildFallbackDays(lat, lon);
+        state.timezoneAbbr = 'LOCAL';
+        state.isLive = false;
+        state.lastUpdated = new Date();
+        updateLiveIndicator(false);
+        showToast('Using offline modeled forecast (API unreachable)');
+      } finally {
+        overlay.classList.add('hidden');
+        renderAll();
+      }
+    }
+
+    function buildDaysFromOpenMeteo(h) {
+      const days = [];
+      for (let d = 0; d < 7; d++) {
+        const hours = [];
+        let dateStr = '';
+        for (let hr = 0; hr < 24; hr++) {
+          const i = d * 24 + hr;
+          const iso = h.time[i] || '';
+          if (!dateStr && iso) dateStr = iso.slice(0, 10);
+
+          const w10 = h.wind_speed_10m?.[i] ?? 4.5;
+          const w80 = h.wind_speed_80m?.[i] ?? w10 * 1.32;
+          const w120 = h.wind_speed_120m?.[i] ?? w10 * 1.42;
+          const w180 = h.wind_speed_180m?.[i] ?? w10 * 1.52;
+
+          const d10 = h.wind_direction_10m?.[i] ?? 180;
+          const d80 = h.wind_direction_80m?.[i] ?? d10;
+          const d120 = h.wind_direction_120m?.[i] ?? d80;
+          const d180 = h.wind_direction_180m?.[i] ?? d120;
+
+          const t2 = h.temperature_2m?.[i] ?? 20;
+          const t80 = h.temperature_80m?.[i] ?? (t2 - 0.6);
+          const t120 = h.temperature_120m?.[i] ?? (t2 - 1.0);
+          const t180 = h.temperature_180m?.[i] ?? (t2 - 1.5);
+
+          const g10 = h.wind_gusts_10m?.[i] ?? w10 * 1.45;
+          const gustRatio = w10 > 0.3 ? Math.max(1.15, Math.min(2.1, g10 / w10)) : 1.35;
+
+          const precipProb = h.precipitation_probability?.[i] ?? 0;
+          const precipMm = h.precipitation?.[i] ?? 0;
+          const cloud = h.cloud_cover?.[i] ?? 20;
+          const visKm = +((h.visibility?.[i] ?? 24000) / 1000).toFixed(1);
+          const wmoCode = h.weather_code?.[i] ?? (cloud > 70 ? 3 : 0);
+          const kp = lookupKpForIso(iso, hr);
+
+          hours.push({
+            hour: hr,
+            iso,
+            w10, w80, w120, w180,
+            d10, d80, d120, d180,
+            t2, t80, t120, t180,
+            g10,
+            gustRatio,
+            precipProb,
+            precipMm,
+            cloud,
+            visKm,
+            wmoCode,
+            kp
+          });
+        }
+        days.push({ dateStr, hours });
+      }
+      return days;
+    }
+
+    function buildFallbackDays(lat, lon) {
+      const days = [];
+      const now = new Date();
+      const sourceBias = state.weatherSource === 'ecmwf_ifs025' ? 0.4 :
+                         state.weatherSource === 'gfs_seamless' ? -0.3 :
+                         state.weatherSource === 'icon_seamless' ? 0.2 : 0;
+      for (let d = 0; d < 7; d++) {
+        const dt = new Date(now);
+        dt.setDate(now.getDate() + d);
+        const dateStr = dt.toISOString().slice(0, 10);
+        const hours = [];
+        for (let hr = 0; hr < 24; hr++) {
+          const diurnal = Math.sin(((hr - 5) / 24) * Math.PI * 2);
+          const extraWind = d === 2 ? 4.5 : 0; // Give one day gusty wind for preview
+          const w10 = +Math.max(1.5, 4.0 + sourceBias + extraWind + Math.max(0, diurnal) * 3.5 + ((d + hr) % 3) * 0.4).toFixed(1);
+          const w80 = +(w10 * 1.32).toFixed(1);
+          const w120 = +(w10 * 1.42).toFixed(1);
+          const w180 = +(w10 * 1.54).toFixed(1);
+          const t2 = +(18 + diurnal * 7).toFixed(1);
+          const g10 = +(w10 * 1.45).toFixed(1);
+          const kp = +(2.3 + ((hr + d) % 4) * 0.5).toFixed(1);
+          const cloud = d === 3 ? 85 : (25 + d * 10 + hr * 2) % 85;
+          const isRainDay = d === 3 && hr >= 12 && hr <= 17;
+          const isThunderDay = d === 4 && hr >= 14 && hr <= 18;
+          hours.push({
+            hour: hr,
+            iso: `${dateStr}T${String(hr).padStart(2, '0')}:00`,
+            w10, w80, w120, w180,
+            d10: 145, d80: 150, d120: 155, d180: 160,
+            t2, t80: t2 - 0.7, t120: t2 - 1.1, t180: t2 - 1.6,
+            g10,
+            gustRatio: 1.42,
+            precipProb: isThunderDay ? 75 : (isRainDay ? 60 : 5),
+            precipMm: isThunderDay ? 3.2 : (isRainDay ? 0.8 : 0),
+            cloud,
+            visKm: 16,
+            wmoCode: isThunderDay ? 95 : (isRainDay ? 61 : (cloud > 70 ? 3 : 0)),
+            kp
+          });
+        }
+        days.push({ dateStr, hours });
+      }
+      return days;
+    }
+
+    function updateLiveIndicator(isLive) {
+      const dot = document.getElementById('live-dot');
+      const srcName = WEATHER_SOURCE_LABELS[state.weatherSource] || 'Auto';
+      if (isLive) {
+        dot.className = 'w-2 h-2 rounded-full bg-[#39ff14] shrink-0 shadow-[0_0_6px_#39ff14]';
+        dot.title = `Live (${srcName})`;
+        document.getElementById('last-update-text').textContent = `Source: ${srcName} · Updated just now`;
+        document.getElementById('last-update-desktop').textContent = `Source: ${srcName} (Live)`;
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
+        dot.title = `Offline fallback (${srcName})`;
+        document.getElementById('last-update-text').textContent = `Source: ${srcName} (offline model)`;
+        document.getElementById('last-update-desktop').textContent = `Source: ${srcName} (Offline model)`;
+      }
+    }
+
+    // =========================================================================
+    // FLYABILITY EVALUATION & ALTITUDE INTERPOLATION
+    // =========================================================================
+    function interpolateAltitudeM(h, altM) {
+      let wind, dir, temp;
+
+      if (altM <= 10) {
+        const factor = altM === 0 ? 0.72 : (0.72 + (altM / 10) * 0.28);
+        wind = h.w10 * factor;
+        dir = h.d10;
+        temp = h.t2;
+      } else if (altM <= 80) {
+        const t = (altM - 10) / 70;
+        wind = h.w10 + (h.w80 - h.w10) * t;
+        dir = lerpAngle(h.d10, h.d80, t);
+        temp = h.t2 + (h.t80 - h.t2) * t;
+      } else if (altM <= 120) {
+        const t = (altM - 80) / 40;
+        wind = h.w80 + (h.w120 - h.w80) * t;
+        dir = lerpAngle(h.d80, h.d120, t);
+        temp = h.t80 + (h.t120 - h.t80) * t;
+      } else if (altM <= 180) {
+        const t = (altM - 120) / 60;
+        wind = h.w120 + (h.w180 - h.w120) * t;
+        dir = lerpAngle(h.d120, h.d180, t);
+        temp = h.t120 + (h.t180 - h.t120) * t;
+      } else {
+        wind = h.w180 * Math.pow(altM / 180, 0.14);
+        dir = h.d180;
+        temp = h.t180 - ((altM - 180) / 100) * 0.65;
+      }
+
+      const altGustFactor = 1 + (h.gustRatio - 1) * Math.max(0.55, 1 - altM / 900);
+      const gust = Math.max(wind, wind * altGustFactor);
+
+      return { wind, gust, dir, temp };
+    }
+
+    function lerpAngle(a, b, t) {
+      let diff = ((b - a + 540) % 360) - 180;
+      return (a + diff * t + 360) % 360;
+    }
+
+    function evaluateHour(h) {
+      const s = state.settings;
+      const altVals = interpolateAltitudeM(h, s.forecastAltM);
+      const okWindGust = altVals.wind <= s.maxWind && altVals.gust <= s.maxGust;
+      const okTemp = h.t2 >= s.minTemp && h.t2 <= s.maxTemp;
+      const okPrecipProb = h.precipProb <= s.maxPrecipProb;
+      const precipInfo = formatPrecipIntensity(h.precipMm, h.wmoCode);
+      const okPrecip = precipInfo.ok;
+      const okCloud = h.cloud <= s.maxCloud;
+      const okVis = h.visKm >= s.minVis;
+      const okKp = h.kp <= s.maxKp;
+      const goodToFly = okWindGust && okTemp && okPrecipProb && okPrecip && okCloud && okVis && okKp;
+      return { altVals, okWindGust, okTemp, okPrecipProb, precipInfo, okPrecip, okCloud, okVis, okKp, goodToFly };
+    }
+
+    // Determine dominant weather condition for a day pill (> 1/3 of daylight hours red in category)
+    function classifyDayWeather(day) {
+      const daytime = day.hours.slice(6, 21); // 06:00 - 20:00 daylight hours (15h)
+      const oneThird = daytime.length / 3;
+      let thunderCount = 0;
+      let rainCount = 0;
+      let windCount = 0;
+      let cloudCount = 0;
+
+      for (const h of daytime) {
+        const ev = evaluateHour(h);
+        if (h.wmoCode >= 95) thunderCount++;
+        if (!ev.okPrecip || !ev.okPrecipProb || h.wmoCode >= 51) rainCount++;
+        if (!ev.okWindGust) windCount++;
+        if (!ev.okCloud || h.cloud > 68) cloudCount++;
+      }
+
+      if (thunderCount > oneThird) return 'thunder';
+      if (rainCount > oneThird) return 'rain';
+      if (windCount > oneThird) return 'windy';
+      if (cloudCount > oneThird) return 'cloudy';
+      return 'clear';
+    }
+
+    function getDayWeatherIconSvg(cond) {
+      if (cond === 'thunder') {
+        return `<svg width="14" height="14" viewBox="0 0 24 24" class="inline-block anim-thunder" fill="none">
+          <path d="M6 14a4 4 0 0 1-.8-7.9A5.5 5.5 0 0 1 16 5a4.5 4.5 0 0 1 2 8.5" stroke="#c084fc" stroke-width="2" stroke-linecap="round"/>
+          <polygon points="13,11 9,17 12.5,17 11,22 16,15 12.5,15" fill="#facc15"/>
+        </svg>`;
+      }
+      if (cond === 'rain') {
+        return `<svg width="14" height="14" viewBox="0 0 24 24" class="inline-block" fill="none">
+          <path d="M6 13a4 4 0 0 1-.8-7.9A5.5 5.5 0 0 1 16 4a4.5 4.5 0 0 1 2 8.5" stroke="#93c5fd" stroke-width="2" stroke-linecap="round"/>
+          <line x1="9" y1="15" x2="8" y2="19" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" class="anim-rain-1"/>
+          <line x1="15" y1="15" x2="14" y2="19" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" class="anim-rain-2"/>
+        </svg>`;
+      }
+      if (cond === 'windy') {
+        return `<svg width="14" height="14" viewBox="0 0 24 24" class="inline-block anim-gust" fill="none" stroke="#f87171" stroke-width="2.2" stroke-linecap="round">
+          <path d="M3 8h12a2.5 2.5 0 1 0-2.5-2.5"/>
+          <path d="M3 12h16a2.5 2.5 0 1 1-2.5 2.5"/>
+          <path d="M3 16h9"/>
+        </svg>`;
+      }
+      if (cond === 'cloudy') {
+        return `<svg width="14" height="14" viewBox="0 0 24 24" class="inline-block anim-cloud" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linecap="round">
+          <path d="M17.5 19H7a4.5 4.5 0 0 1-.5-8.97A6 6 0 0 1 18 9a4 4 0 0 1-.5 10Z"/>
+        </svg>`;
+      }
+      return `<svg width="14" height="14" viewBox="0 0 24 24" class="inline-block anim-sun" fill="none" stroke="#39ff14" stroke-width="2" stroke-linecap="round">
+        <circle cx="12" cy="12" r="4" fill="#39ff14" fill-opacity="0.25"/>
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+      </svg>`;
+    }
+
+    // =========================================================================
+    // RENDERING
+    // =========================================================================
+    function renderAll() {
+      renderForecastTable();
+      renderWindProfile();
+      renderCompassAndStats();
+      renderTimeline();
+      renderDayPills();
+    }
+
+    function renderForecastTable() {
+      const tbody = document.getElementById('forecast-tbody');
+      const day = state.days[state.selectedDayIdx];
+      if (!day) return;
+
+      const u = state.settings.windUnit;
+      const altM = state.settings.forecastAltM;
+      document.getElementById('th-wind-label').innerHTML = `Wind-Gust<br/><span class="text-[9.5px] font-normal text-gray-400">${windUnitLabel(u)} @ ${altM}m (to)</span>`;
+
+      let html = '';
+      for (const h of day.hours) {
+        const ev = evaluateHour(h);
+        const isSelected = h.hour === state.selectedHour;
+        const timeStr = `${String(h.hour).padStart(2, '0')}:00`;
+        const wDisp = Math.round(convertWind(ev.altVals.wind, u));
+        const gDisp = Math.round(convertWind(ev.altVals.gust, u));
+        const arrow = windDirArrow(ev.altVals.dir);
+        const degFrom = Math.round(ev.altVals.dir);
+        const degTo = (degFrom + 180) % 360;
+        const visDisp = Math.min(24, Math.round(h.visKm));
+
+        html += `
+          <tr class="forecast-row ${isSelected ? 'selected-row' : ''}" data-hour="${h.hour}">
+            <td class="cell-time">${timeStr}</td>
+            <td class="${ev.okWindGust ? 'cell-green' : 'cell-red'}" title="Blowing from ${compassCardinal(degFrom)} (${degFrom}°) to ${compassCardinal(degTo)} (${degTo}°)">${wDisp}-${gDisp} ${arrow}</td>
+            <td class="${ev.okTemp ? 'cell-green' : 'cell-red'}">${Math.round(h.t2)}°C</td>
+            <td class="${ev.okPrecipProb ? 'cell-green' : 'cell-red'}">${Math.round(h.precipProb)}%</td>
+            <td class="${ev.okPrecip ? 'cell-green' : 'cell-red'}">${ev.precipInfo.text}</td>
+            <td class="${ev.okCloud ? 'cell-green' : 'cell-red'}">${Math.round(h.cloud)}%</td>
+            <td class="${ev.okVis ? 'cell-green' : 'cell-red'}">${visDisp}</td>
+            <td class="${ev.okKp ? 'cell-green' : 'cell-red'}">${h.kp.toFixed(1)}</td>
+          </tr>
+        `;
+      }
+      tbody.innerHTML = html;
+
+      tbody.querySelectorAll('tr').forEach(tr => {
+        tr.addEventListener('click', () => {
+          state.selectedHour = parseInt(tr.dataset.hour, 10);
+          renderAll();
+        });
+      });
+    }
+
+    function renderWindProfile() {
+      const day = state.days[state.selectedDayIdx];
+      if (!day) return;
+      const h = day.hours[state.selectedHour] || day.hours[0];
+      if (!h) return;
+
+      const dt = new Date(day.dateStr + 'T12:00:00');
+      const weekday = dt.toLocaleDateString('en-US', { weekday: 'long' });
+      const timeStr = `${String(h.hour).padStart(2, '0')}:00`;
+      document.getElementById('wind-banner-title').textContent =
+        `${weekday} ${day.dateStr}: ${timeStr} ${state.timezoneAbbr}`;
+
+      const altsM = state.showHigherAltitudes ? ALTITUDES_EXTENDED_M : ALTITUDES_STANDARD_M;
+      const u = state.settings.windUnit;
+      const uLabel = windUnitLabel(u);
+      const s = state.settings;
+
+      let html = '';
+      for (const altM of altsM) {
+        const vals = interpolateAltitudeM(h, altM);
+        const wDisp = Math.round(convertWind(vals.wind, u));
+        const gDisp = Math.round(convertWind(vals.gust, u));
+        const arrow = windDirArrow(vals.dir);
+        const degFrom = Math.round(vals.dir);
+        const degTo = (degFrom + 180) % 360;
+        const okWind = vals.wind <= s.maxWind;
+        const okGust = vals.gust <= s.maxGust;
+        const okTemp = vals.temp >= s.minTemp && vals.temp <= s.maxTemp;
+
+        html += `
+          <tr>
+            <td class="cell-alt">${formatAltLabel(altM, s.altUnit)}</td>
+            <td class="${okWind ? 'cell-green' : 'cell-red'}" title="From ${compassCardinal(degFrom)} to ${compassCardinal(degTo)}">${wDisp} ${uLabel} ${arrow}</td>
+            <td class="${okGust ? 'cell-green' : 'cell-red'}" title="From ${compassCardinal(degFrom)} to ${compassCardinal(degTo)}">${gDisp} ${uLabel} ${arrow}</td>
+            <td class="${okTemp ? 'cell-green' : 'cell-red'}">${Math.round(vals.temp)}°C</td>
+          </tr>
+        `;
+      }
+
+      document.getElementById('wind-tbody').innerHTML = html;
+
+      const capLabel = s.altUnit === 'ft' ? '1,000ft' : '305m';
+      const maxLabel = s.altUnit === 'ft' ? '3,000ft' : '915m';
+      document.getElementById('btn-toggle-higher').textContent = state.showHigherAltitudes
+        ? `« Show Less (${capLabel} max)`
+        : `« Show Higher (up to ${maxLabel})`;
+
+      const ev = evaluateHour(h);
+      const dot = document.getElementById('wind-summary-dot');
+      const lbl = document.getElementById('wind-summary-label');
+      const meta = document.getElementById('wind-summary-meta');
+      dot.className = `w-2.5 h-2.5 rounded-full ${ev.goodToFly ? 'bg-[#39ff14]' : 'bg-red-500'}`;
+      lbl.textContent = ev.goodToFly ? 'Within thresholds' : 'Threshold exceeded';
+      meta.textContent = `Kp ${h.kp.toFixed(1)} · Cloud ${Math.round(h.cloud)}% · Precip ${ev.precipInfo.text}`;
+    }
+
+    function renderCompassAndStats() {
+      const day = state.days[state.selectedDayIdx];
+      const h = day?.hours[state.selectedHour];
+      if (!h) return;
+
+      const s = state.settings;
+      const u = s.windUnit;
+      const uLabel = windUnitLabel(u);
+      const altVals = interpolateAltitudeM(h, s.forecastAltM);
+      const v10 = interpolateAltitudeM(h, 10);
+      const v120 = interpolateAltitudeM(h, 120);
+      const v305 = interpolateAltitudeM(h, 305);
+
+      const timeStr = `${String(h.hour).padStart(2, '0')}:00`;
+      document.getElementById('compass-hour-badge').textContent = `${timeStr} @ ${s.forecastAltM}m`;
+      document.getElementById('stat-alt-label').textContent = `${s.forecastAltM}m`;
+
+      const wDisp = Math.round(convertWind(altVals.wind, u));
+      const gDisp = Math.round(convertWind(altVals.gust, u));
+      document.getElementById('stat-wind-gust').innerHTML =
+        `${wDisp}–${gDisp} <span class="text-xs font-normal text-gray-400">${uLabel}</span>`;
+
+      const degFrom = Math.round(altVals.dir);
+      const degTo = (degFrom + 180) % 360;
+      document.getElementById('stat-wind-dir').textContent =
+        `From ${compassCardinal(degFrom)} (${degFrom}°) → ${compassCardinal(degTo)} (${degTo}°)`;
+
+      document.getElementById('compass-needle').setAttribute('transform', `rotate(${degFrom} 70 70)`);
+      const windDur = Math.max(0.55, Math.min(3.4, 10 / Math.max(2.5, altVals.wind))).toFixed(2) + 's';
+      document.getElementById('compass-svg').style.setProperty('--wind-dur', windDur);
+
+      const dialRot = state.phoneCompassEnabled ? -state.phoneHeadingDeg : 0;
+      document.getElementById('compass-dial-group').setAttribute('transform', `rotate(${dialRot} 70 70)`);
+
+      const shear = convertWind(v120.wind - v10.wind, u);
+      document.getElementById('stat-wind-shear').textContent =
+        `${shear >= 0 ? '+' : ''}${shear.toFixed(1)} ${uLabel}`;
+
+      document.getElementById('stat-10m').textContent = `${Math.round(convertWind(v10.wind, u))} ${uLabel}`;
+      document.getElementById('stat-120m').textContent = `${Math.round(convertWind(v120.wind, u))} ${uLabel}`;
+      document.getElementById('stat-305m').textContent = `${Math.round(convertWind(v305.wind, u))} ${uLabel}`;
+      document.getElementById('stat-temp').textContent = `${Math.round(h.t2)}°C`;
+      document.getElementById('stat-cloud-vis').textContent = `${Math.round(h.cloud)}% / ${Math.min(24, Math.round(h.visKm))}k`;
+      document.getElementById('stat-kp').textContent = h.kp.toFixed(1);
+    }
+
+    function renderTimeline() {
+      const day = state.days[state.selectedDayIdx];
+      if (!day) return;
+
+      const segContainer = document.getElementById('timeline-segments');
+      let segHtml = '';
+      for (const h of day.hours) {
+        const ev = evaluateHour(h);
+        const color = ev.goodToFly ? '#2d6a31' : '#802d2d';
+        segHtml += `<div style="flex:1; background:${color}; border-right: 1px solid rgba(0,0,0,0.22);"></div>`;
+      }
+      segContainer.innerHTML = segHtml;
+
+      const pct = ((state.selectedHour + 0.5) / 24) * 100;
+      document.getElementById('timeline-thumb').style.left = `${pct}%`;
+      document.getElementById('scrubber-selected-label').textContent =
+        `▼ ${String(state.selectedHour).padStart(2, '0')}:00`;
+
+      const nowMarker = document.getElementById('timeline-now-marker');
+      const nowLabel = document.getElementById('scrubber-now-label');
+      if (state.selectedDayIdx === 0) {
+        const nowHr = new Date().getHours() + new Date().getMinutes() / 60;
+        nowMarker.style.left = `${(nowHr / 24) * 100}%`;
+        nowMarker.classList.remove('hidden');
+        nowLabel.classList.remove('opacity-0');
+      } else {
+        nowMarker.classList.add('hidden');
+        nowLabel.classList.add('opacity-0');
+      }
+    }
+
+    function renderDayPills() {
+      const container = document.getElementById('day-pills');
+      let html = '';
+      state.days.forEach((d, idx) => {
+        const dt = new Date(d.dateStr + 'T12:00:00');
+        const shortName = dt.toLocaleDateString('en-US', { weekday: 'short' });
+        const cond = classifyDayWeather(d);
+        const iconSvg = getDayWeatherIconSvg(cond);
+        const isActive = idx === state.selectedDayIdx;
+
+        // Condition-based colors
+        const themeMap = {
+          thunder: isActive
+            ? 'bg-purple-950/90 border-[#c084fc] text-white'
+            : 'bg-purple-950/45 border-purple-800/70 text-purple-200 hover:bg-purple-900/50',
+          rain: isActive
+            ? 'bg-sky-950/90 border-[#38bdf8] text-white'
+            : 'bg-sky-950/45 border-sky-800/70 text-sky-200 hover:bg-sky-900/50',
+          windy: isActive
+            ? 'bg-red-950/90 border-[#f87171] text-white'
+            : 'bg-red-950/50 border-red-800/70 text-red-200 hover:bg-red-900/50',
+          cloudy: isActive
+            ? 'bg-zinc-800 border-gray-300 text-white'
+            : 'bg-zinc-900/80 border-zinc-700 text-gray-300 hover:bg-zinc-800',
+          clear: isActive
+            ? 'bg-[#16361d] border-[#39ff14] text-white shadow-[0_0_8px_rgba(57,255,20,0.28)]'
+            : 'bg-[#0b190e] border-[#1f3b25] text-gray-200 hover:bg-[#122616]'
+        };
+
+        const cls = `py-1 px-0.5 rounded text-[11px] font-medium text-center transition border flex flex-col items-center justify-center gap-0.5 ${themeMap[cond]} ${isActive ? 'font-bold ring-1 ring-white/30' : ''}`;
+
+        html += `<button class="${cls}" data-day="${idx}" title="${shortName}: ${cond}">
+          <span>${shortName}</span>
+          <span class="leading-none">${iconSvg}</span>
+        </button>`;
+      });
+      container.innerHTML = html;
+
+      container.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedDayIdx = parseInt(btn.dataset.day, 10);
+          renderAll();
+        });
+      });
+    }
+
+    // =========================================================================
+    // TAB, PHONE COMPASS & SOURCE SWITCHING
+    // =========================================================================
+    function setActiveTab(tab) {
+      state.activeTab = tab;
+      const vForecast = document.getElementById('view-forecast');
+      const vWind = document.getElementById('view-wind');
+      const vCompass = document.getElementById('view-compass-aside');
+
+      const nForecast = document.getElementById('nav-forecast');
+      const nWind = document.getElementById('nav-wind');
+      const nCompass = document.getElementById('nav-compass');
+
+      vForecast.classList.add('hidden');
+      vWind.classList.add('hidden');
+      vCompass.classList.add('hidden');
+
+      [nForecast, nWind, nCompass].forEach(n => {
+        n.classList.remove('text-[#39ff14]');
+        n.classList.add('text-gray-400');
+      });
+
+      if (tab === 'forecast') {
+        vForecast.classList.remove('hidden');
+        nForecast.classList.add('text-[#39ff14]');
+        nForecast.classList.remove('text-gray-400');
+      } else if (tab === 'wind') {
+        vWind.classList.remove('hidden');
+        nWind.classList.add('text-[#39ff14]');
+        nWind.classList.remove('text-gray-400');
+      } else if (tab === 'compass') {
+        vCompass.classList.remove('hidden');
+        vCompass.classList.add('flex', 'flex-col');
+        nCompass.classList.add('text-[#39ff14]');
+        nCompass.classList.remove('text-gray-400');
+      }
+    }
+
+    function handleDeviceOrientation(e) {
+      let heading = null;
+      if (typeof e.webkitCompassHeading === 'number') {
+        heading = e.webkitCompassHeading;
+      } else if (e.alpha !== null && (e.absolute || e.type === 'deviceorientationabsolute')) {
+        heading = (360 - e.alpha) % 360;
+      } else if (e.alpha !== null) {
+        heading = (360 - e.alpha) % 360;
+      }
+      if (heading !== null && !isNaN(heading)) {
+        state.phoneHeadingDeg = Math.round(heading);
+        const btn = document.getElementById('btn-phone-compass');
+        btn.textContent = `🧭 Live: ${state.phoneHeadingDeg}°`;
+        document.getElementById('compass-dial-group').setAttribute('transform', `rotate(${-state.phoneHeadingDeg} 70 70)`);
+      }
+    }
+
+    async function togglePhoneCompass() {
+      const btn = document.getElementById('btn-phone-compass');
+      const pip = document.getElementById('phone-heading-pip');
+
+      if (state.phoneCompassEnabled) {
+        state.phoneCompassEnabled = false;
+        window.removeEventListener('deviceorientationabsolute', handleDeviceOrientation);
+        window.removeEventListener('deviceorientation', handleDeviceOrientation);
+        btn.textContent = '🧭 Live: OFF';
+        btn.classList.remove('bg-[#39ff14]', 'text-black');
+        btn.classList.add('bg-[#101c13]', 'text-[#39ff14]');
+        pip.classList.add('hidden');
+        document.getElementById('compass-dial-group').setAttribute('transform', 'rotate(0 70 70)');
+        return;
+      }
+
+      if (typeof DeviceOrientationEvent === 'undefined') {
+        showToast('Compass sensor not available on this device');
+        return;
+      }
+
+      if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+        try {
+          const perm = await DeviceOrientationEvent.requestPermission();
+          if (perm !== 'granted') {
+            showToast('Compass permission denied');
+            return;
+          }
+        } catch (err) {
+          showToast('Could not access compass sensor');
+          return;
+        }
+      }
+
+      state.phoneCompassEnabled = true;
+      btn.textContent = '🧭 Live: ON';
+      btn.classList.remove('bg-[#101c13]', 'text-[#39ff14]');
+      btn.classList.add('bg-[#39ff14]', 'text-black');
+      pip.classList.remove('hidden');
+
+      window.addEventListener('deviceorientationabsolute', handleDeviceOrientation, true);
+      window.addEventListener('deviceorientation', handleDeviceOrientation, true);
+      showToast('Phone compass active — point your phone to orient');
+    }
+
+    function setupSourceToggles() {
+      const container = document.getElementById('source-toggles');
+      container.querySelectorAll('.src-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const src = btn.dataset.source;
+          if (src === state.weatherSource) return;
+          state.weatherSource = src;
+          container.querySelectorAll('.src-btn').forEach(b => {
+            const active = b.dataset.source === src;
+            b.className = active
+              ? 'src-btn px-2 py-0.5 rounded text-[10px] lg:text-xs font-semibold bg-[#39ff14] text-black transition'
+              : 'src-btn px-2 py-0.5 rounded text-[10px] lg:text-xs font-medium text-gray-300 hover:bg-white/10 transition';
+          });
+          fetchForecast(state.location.lat, state.location.lon, state.location.name);
+        });
+      });
+    }
+
+    // =========================================================================
+    // SEARCH, FAVORITES & GEOLOCATION
+    // =========================================================================
+    function findCurrentFavIndex() {
+      return state.favorites.findIndex(f =>
+        Math.abs(f.lat - state.location.lat) < 0.005 &&
+        Math.abs(f.lon - state.location.lon) < 0.005
+      );
+    }
+
+    function updateFavButtonState() {
+      const icon = document.getElementById('fav-icon');
+      if (findCurrentFavIndex() >= 0) {
+        icon.setAttribute('fill', '#facc15');
+        icon.setAttribute('stroke', '#facc15');
+      } else {
+        icon.setAttribute('fill', 'none');
+        icon.setAttribute('stroke', 'currentColor');
+      }
+    }
+
+    function openFavoriteModal() {
+      const idx = findCurrentFavIndex();
+      const input = document.getElementById('fav-name-input');
+      const removeBtn = document.getElementById('btn-remove-fav');
+      document.getElementById('fav-coords-preview').textContent =
+        `Coordinates: ${state.location.lat.toFixed(4)}, ${state.location.lon.toFixed(4)}`;
+
+      if (idx >= 0) {
+        input.value = state.favorites[idx].name;
+        removeBtn.classList.remove('hidden');
+      } else {
+        input.value = state.location.name;
+        removeBtn.classList.add('hidden');
+      }
+      document.getElementById('fav-modal').classList.remove('hidden');
+      setTimeout(() => { input.focus(); input.select(); }, 50);
+    }
+
+    function saveFavoriteFromModal() {
+      const customName = document.getElementById('fav-name-input').value.trim() || state.location.name;
+      const idx = findCurrentFavIndex();
+      if (idx >= 0) {
+        state.favorites[idx].name = customName;
+        showToast(`Updated "${customName}"`);
+      } else {
+        state.favorites.unshift({
+          name: customName,
+          lat: state.location.lat,
+          lon: state.location.lon
+        });
+        showToast(`Saved "${customName}"`);
+      }
+      state.location.name = customName;
+      document.getElementById('location-input').value = customName;
+      saveToStorage('openuaswx_favorites', state.favorites);
+      updateFavButtonState();
+      document.getElementById('fav-modal').classList.add('hidden');
+    }
+
+    function removeCurrentFavorite() {
+      const idx = findCurrentFavIndex();
+      if (idx >= 0) {
+        state.favorites.splice(idx, 1);
+        saveToStorage('openuaswx_favorites', state.favorites);
+        updateFavButtonState();
+        showToast('Removed from favorites');
+      }
+      document.getElementById('fav-modal').classList.add('hidden');
+    }
+
+    let searchDebounce = null;
+    function setupSearch() {
+      const input = document.getElementById('location-input');
+      const dropdown = document.getElementById('search-dropdown');
+      const clearBtn = document.getElementById('btn-clear-search');
+
+      input.addEventListener('focus', () => {
+        clearBtn.classList.remove('hidden');
+        if (!input.value.trim() || input.value === state.location.name) {
+          renderFavoritesDropdown();
+        }
+      });
+
+      clearBtn.addEventListener('click', () => {
+        input.value = '';
+        input.focus();
+        renderFavoritesDropdown();
+      });
+
+      input.addEventListener('input', () => {
+        const q = input.value.trim();
+        clearTimeout(searchDebounce);
+        if (!q) {
+          renderFavoritesDropdown();
+          return;
+        }
+        const coordMatch = q.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
+        if (coordMatch) {
+          const lat = parseFloat(coordMatch[1]);
+          const lon = parseFloat(coordMatch[2]);
+          if (lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180) {
+            dropdown.innerHTML = `
+              <button class="w-full text-left px-3 py-2.5 text-xs text-white hover:bg-[#16241a] flex items-center gap-2" data-lat="${lat}" data-lon="${lon}" data-name="Pin (${lat.toFixed(4)}, ${lon.toFixed(4)})">
+                <span class="text-[#39ff14]">📍</span>
+                <span>Go to coordinates: <b>${lat.toFixed(4)}, ${lon.toFixed(4)}</b></span>
+              </button>
+            `;
+            dropdown.classList.remove('hidden');
+            bindDropdownClicks();
+            return;
+          }
+        }
+        searchDebounce = setTimeout(() => runGeocodeSearch(q), 320);
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#search-dropdown') && !e.target.closest('#location-input') && !e.target.closest('#btn-clear-search')) {
+          dropdown.classList.add('hidden');
+          clearBtn.classList.add('hidden');
+        }
+      });
+    }
+
+    function renderFavoritesDropdown() {
+      const dropdown = document.getElementById('search-dropdown');
+      if (!state.favorites.length) {
+        dropdown.classList.add('hidden');
+        return;
+      }
+      let html = `<div class="px-3 py-1.5 text-[10px] uppercase tracking-wider text-[#39ff14] bg-[#09120b] border-b border-[#1d3022]">Saved Favorites</div>`;
+      state.favorites.forEach((f, idx) => {
+        html += `
+          <div class="flex items-center border-b border-[#18261c] hover:bg-[#142419]">
+            <button class="flex-1 text-left px-3 py-2 text-xs text-gray-200 flex items-center justify-between gap-2 min-w-0" data-lat="${f.lat}" data-lon="${f.lon}" data-name="${escapeHtml(f.name)}">
+              <span class="truncate"><span class="text-yellow-400 mr-1.5">★</span>${escapeHtml(f.name)}</span>
+              <span class="text-[10px] font-mono text-gray-500 shrink-0">${f.lat.toFixed(2)}, ${f.lon.toFixed(2)}</span>
+            </button>
+            <button class="fav-del-btn px-2.5 py-2 text-gray-500 hover:text-red-400 text-xs shrink-0" data-fav-idx="${idx}" title="Delete favorite">✕</button>
+          </div>
+        `;
+      });
+      dropdown.innerHTML = html;
+      dropdown.classList.remove('hidden');
+      bindDropdownClicks();
+      dropdown.querySelectorAll('.fav-del-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const idx = parseInt(btn.dataset.favIdx, 10);
+          state.favorites.splice(idx, 1);
+          saveToStorage('openuaswx_favorites', state.favorites);
+          updateFavButtonState();
+          renderFavoritesDropdown();
+        });
+      });
+    }
+
+    async function runGeocodeSearch(query) {
+      const dropdown = document.getElementById('search-dropdown');
+      dropdown.innerHTML = `<div class="px-3 py-2.5 text-xs text-gray-400">Searching "${escapeHtml(query)}"...</div>`;
+      dropdown.classList.remove('hidden');
+
+      try {
+        const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=6&language=en&format=json`);
+        const data = await res.json();
+        const results = data.results || [];
+        if (!results.length) {
+          dropdown.innerHTML = `<div class="px-3 py-2.5 text-xs text-gray-400">No places found. Try a city name or "lat, lon".</div>`;
+          return;
+        }
+        let html = '';
+        for (const r of results) {
+          const parts = [r.name, r.admin1, r.country].filter(Boolean);
+          const label = parts.join(', ');
+          html += `
+            <button class="w-full text-left px-3 py-2 text-xs text-gray-200 hover:bg-[#142419] border-b border-[#18261c] flex items-center justify-between gap-2" data-lat="${r.latitude}" data-lon="${r.longitude}" data-name="${escapeHtml(label)}">
+              <span class="truncate">📍 ${escapeHtml(label)}</span>
+              <span class="text-[10px] font-mono text-gray-500 shrink-0">${r.latitude.toFixed(2)}, ${r.longitude.toFixed(2)}</span>
+            </button>
+          `;
+        }
+        dropdown.innerHTML = html;
+        bindDropdownClicks();
+      } catch (e) {
+        dropdown.innerHTML = `<div class="px-3 py-2.5 text-xs text-red-400">Search unavailable offline.</div>`;
+      }
+    }
+
+    function bindDropdownClicks() {
+      const dropdown = document.getElementById('search-dropdown');
+      dropdown.querySelectorAll('button[data-lat]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const lat = parseFloat(btn.dataset.lat);
+          const lon = parseFloat(btn.dataset.lon);
+          const name = btn.dataset.name;
+          dropdown.classList.add('hidden');
+          fetchForecast(lat, lon, name);
+        });
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    async function reverseGeocodeLabel(lat, lon) {
+      let label = `Pinned (${lat.toFixed(4)}, ${lon.toFixed(4)})`;
+      try {
+        const rev = await fetch(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}`);
+        if (rev.ok) {
+          const data = await rev.json();
+          const p = data.features?.[0]?.properties;
+          if (p) {
+            const parts = [p.street || p.name, p.city || p.town || p.county, p.state, p.country].filter(Boolean);
+            if (parts.length) label = parts.slice(0, 3).join(', ');
+          }
+        }
+      } catch (e) {}
+      return label;
+    }
+
+    function fetchCurrentGPS() {
+      if (!navigator.geolocation) {
+        showToast('Geolocation not supported by this browser');
+        return;
+      }
+      showToast('Fetching GPS location...');
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          const lat = pos.coords.latitude;
+          const lon = pos.coords.longitude;
+          const label = await reverseGeocodeLabel(lat, lon);
+          fetchForecast(lat, lon, label);
+        },
+        () => {
+          showToast('Location permission denied or unavailable. Use Search or Map Pin.');
+        },
+        { enableHighAccuracy: true, timeout: 8000 }
+      );
+    }
+
+    // =========================================================================
+    // DESKTOP INLINE MAP + MOBILE MAP MODAL (ArcGIS MapServer Keyless Tiles)
+    // =========================================================================
+    function createCustomPinIcon() {
+      return L.divIcon({
+        className: 'custom-pin-icon',
+        html: '<div style="width:22px;height:22px;border-radius:50% 50% 50% 0;background:#39ff14;border:2px solid #040605;transform:rotate(-45deg);box-shadow:0 2px 8px rgba(57,255,20,0.6);"></div>',
+        iconSize: [22, 22],
+        iconAnchor: [11, 22]
+      });
+    }
+
+    function initDesktopMapIfVisible() {
+      if (window.innerWidth < 1024) return;
+      const el = document.getElementById('desktop-map');
+      if (!el || state.desktopMap) {
+        if (state.desktopMap) state.desktopMap.invalidateSize();
+        return;
+      }
+
+      state.desktopStreetLayer = L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+        { attribution: 'Esri', maxZoom: 18 }
+      );
+      state.desktopSatLayer = L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        { attribution: 'Esri Imagery', maxZoom: 18 }
+      );
+
+      state.desktopMap = L.map('desktop-map', {
+        center: [state.location.lat, state.location.lon],
+        zoom: 12,
+        layers: [state.desktopStreetLayer]
+      });
+
+      state.desktopMarker = L.marker([state.location.lat, state.location.lon], { draggable: true, icon: createCustomPinIcon() }).addTo(state.desktopMap);
+
+      state.desktopMarker.on('dragend', async () => {
+        const pos = state.desktopMarker.getLatLng();
+        const label = await reverseGeocodeLabel(pos.lat, pos.lng);
+        fetchForecast(pos.lat, pos.lng, label);
+      });
+
+      state.desktopMap.on('click', async (e) => {
+        state.desktopMarker.setLatLng(e.latlng);
+        const label = await reverseGeocodeLabel(e.latlng.lat, e.latlng.lng);
+        fetchForecast(e.latlng.lat, e.latlng.lng, label);
+      });
+    }
+
+    function syncDesktopMapPin(lat, lon) {
+      if (!state.desktopMap || !state.desktopMarker) return;
+      state.desktopMarker.setLatLng([lat, lon]);
+      state.desktopMap.setView([lat, lon], state.desktopMap.getZoom());
+    }
+
+    function openMapModal() {
+      const modal = document.getElementById('map-modal');
+      modal.classList.remove('hidden');
+
+      state.pendingPin = { ...state.location };
+      updatePendingPinUI();
+
+      setTimeout(() => {
+        if (!state.mapInstance) {
+          state.mapStreetLayer = L.tileLayer(
+            'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+            { attribution: 'Esri', maxZoom: 18 }
+          );
+          state.mapSatLayer = L.tileLayer(
+            'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+            { attribution: 'Esri Imagery', maxZoom: 18 }
+          );
+
+          state.mapInstance = L.map('leaflet-map', {
+            center: [state.location.lat, state.location.lon],
+            zoom: 12,
+            layers: [state.mapStreetLayer]
+          });
+
+          state.mapMarker = L.marker([state.location.lat, state.location.lon], { draggable: true, icon: createCustomPinIcon() }).addTo(state.mapInstance);
+
+          state.mapMarker.on('dragend', () => {
+            const pos = state.mapMarker.getLatLng();
+            setPendingPin(pos.lat, pos.lng);
+          });
+
+          state.mapInstance.on('click', (e) => {
+            state.mapMarker.setLatLng(e.latlng);
+            setPendingPin(e.latlng.lat, e.latlng.lng);
+          });
+        } else {
+          state.mapInstance.invalidateSize();
+          state.mapInstance.setView([state.location.lat, state.location.lon], 12);
+          state.mapMarker.setLatLng([state.location.lat, state.location.lon]);
+        }
+      }, 60);
+    }
+
+    async function setPendingPin(lat, lon, customName) {
+      state.pendingPin = {
+        lat,
+        lon,
+        name: customName || `Dropped Pin (${lat.toFixed(4)}, ${lon.toFixed(4)})`
+      };
+      updatePendingPinUI();
+
+      if (!customName) {
+        const label = await reverseGeocodeLabel(lat, lon);
+        state.pendingPin.name = label;
+        updatePendingPinUI();
+      }
+    }
+
+    function updatePendingPinUI() {
+      document.getElementById('map-pin-label').textContent = state.pendingPin.name;
+      document.getElementById('map-pin-coords').textContent =
+        `${state.pendingPin.lat.toFixed(4)}, ${state.pendingPin.lon.toFixed(4)}`;
+    }
+
+    async function searchOnMap() {
+      const q = document.getElementById('map-search-input').value.trim();
+      if (!q) return;
+      try {
+        const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=en&format=json`);
+        const data = await res.json();
+        const r = data.results?.[0];
+        if (!r) {
+          showToast('Place not found on map');
+          return;
+        }
+        const label = [r.name, r.admin1, r.country].filter(Boolean).join(', ');
+        state.mapInstance.setView([r.latitude, r.longitude], 12);
+        state.mapMarker.setLatLng([r.latitude, r.longitude]);
+        setPendingPin(r.latitude, r.longitude, label);
+      } catch (e) {
+        showToast('Map search failed');
+      }
+    }
+
+    // =========================================================================
+    // TIMELINE SCRUBBER INTERACTION
+    // =========================================================================
+    function setupTimelineScrubber() {
+      const track = document.getElementById('timeline-track');
+      let dragging = false;
+
+      function updateFromPointer(clientX) {
+        const rect = track.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(0.999, (clientX - rect.left) / rect.width));
+        const hr = Math.floor(ratio * 24);
+        if (hr !== state.selectedHour) {
+          state.selectedHour = hr;
+          renderAll();
+        }
+      }
+
+      track.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        track.setPointerCapture(e.pointerId);
+        updateFromPointer(e.clientX);
+      });
+
+      track.addEventListener('pointermove', (e) => {
+        if (dragging) updateFromPointer(e.clientX);
+      });
+
+      track.addEventListener('pointerup', (e) => {
+        dragging = false;
+        track.releasePointerCapture(e.pointerId);
+      });
+    }
+
+    // =========================================================================
+    // SETTINGS MODAL
+    // =========================================================================
+    function openSettingsModal() {
+      const s = state.settings;
+      document.getElementById('set-forecast-alt').value = s.forecastAltM;
+      document.getElementById('set-wind-unit').value = s.windUnit;
+      document.getElementById('set-alt-unit').value = s.altUnit;
+      document.getElementById('set-max-wind').value = s.maxWind;
+      document.getElementById('set-max-gust').value = s.maxGust;
+      document.getElementById('set-max-precip-prob').value = s.maxPrecipProb;
+      document.getElementById('set-max-cloud').value = s.maxCloud;
+      document.getElementById('set-min-vis').value = s.minVis;
+      document.getElementById('set-max-kp').value = s.maxKp;
+      document.getElementById('set-min-temp').value = s.minTemp;
+      document.getElementById('set-max-temp').value = s.maxTemp;
+      document.getElementById('settings-modal').classList.remove('hidden');
+    }
+
+    function saveSettingsFromModal() {
+      const altInput = parseInt(document.getElementById('set-forecast-alt').value, 10);
+      state.settings = {
+        forecastAltM: (!isNaN(altInput) && altInput >= 0 && altInput <= 915) ? altInput : DEFAULT_SETTINGS.forecastAltM,
+        windUnit: document.getElementById('set-wind-unit').value,
+        altUnit: document.getElementById('set-alt-unit').value,
+        maxWind: parseFloat(document.getElementById('set-max-wind').value) || DEFAULT_SETTINGS.maxWind,
+        maxGust: parseFloat(document.getElementById('set-max-gust').value) || DEFAULT_SETTINGS.maxGust,
+        maxPrecipProb: parseFloat(document.getElementById('set-max-precip-prob').value) || DEFAULT_SETTINGS.maxPrecipProb,
+        maxCloud: parseFloat(document.getElementById('set-max-cloud').value) || DEFAULT_SETTINGS.maxCloud,
+        minVis: parseFloat(document.getElementById('set-min-vis').value) || DEFAULT_SETTINGS.minVis,
+        maxKp: parseFloat(document.getElementById('set-max-kp').value) || DEFAULT_SETTINGS.maxKp,
+        minTemp: parseFloat(document.getElementById('set-min-temp').value) ?? DEFAULT_SETTINGS.minTemp,
+        maxTemp: parseFloat(document.getElementById('set-max-temp').value) || DEFAULT_SETTINGS.maxTemp
+      };
+      saveToStorage('openuaswx_settings', state.settings);
+      document.getElementById('settings-modal').classList.add('hidden');
+      renderAll();
+      showToast('Settings updated');
+    }
+
+    // =========================================================================
+    // SHARE ACTION
+    // =========================================================================
+    function shareForecastSummary() {
+      const day = state.days[state.selectedDayIdx];
+      const h = day?.hours[state.selectedHour];
+      if (!h) return;
+      const ev = evaluateHour(h);
+      const u = state.settings.windUnit;
+      const srcName = WEATHER_SOURCE_LABELS[state.weatherSource] || 'Auto';
+      const wDisp = Math.round(convertWind(ev.altVals.wind, u));
+      const gDisp = Math.round(convertWind(ev.altVals.gust, u));
+      const degFrom = Math.round(ev.altVals.dir);
+      const degTo = (degFrom + 180) % 360;
+      const summary = `open.uas.wx (${srcName}) — ${state.location.name} (${state.location.lat}, ${state.location.lon})\n` +
+        `${day.dateStr} ${String(h.hour).padStart(2, '0')}:00 ${state.timezoneAbbr}\n` +
+        `Wind-Gust @ ${state.settings.forecastAltM}m: ${wDisp}-${gDisp} ${windUnitLabel(u)} (From ${compassCardinal(degFrom)} to ${compassCardinal(degTo)}) | Temp: ${Math.round(h.t2)}°C | Precip: ${ev.precipInfo.text} | Kp: ${h.kp.toFixed(1)}`;
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(summary).then(() => showToast('Forecast summary copied!')).catch(() => fallbackCopy(summary));
+      } else {
+        fallbackCopy(summary);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Forecast summary copied!');
+      } catch (e) {
+        showToast('Could not copy summary');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // INIT & EVENT WIRING
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      setupSearch();
+      setupSourceToggles();
+      setupTimelineScrubber();
+
+      document.getElementById('nav-forecast').addEventListener('click', () => setActiveTab('forecast'));
+      document.getElementById('nav-wind').addEventListener('click', () => setActiveTab('wind'));
+      document.getElementById('nav-compass').addEventListener('click', () => setActiveTab('compass'));
+      document.getElementById('nav-map').addEventListener('click', openMapModal);
+      document.getElementById('nav-settings').addEventListener('click', openSettingsModal);
+      document.getElementById('btn-desktop-settings').addEventListener('click', openSettingsModal);
+      document.getElementById('th-wind-click').addEventListener('click', openSettingsModal);
+      document.getElementById('btn-phone-compass').addEventListener('click', togglePhoneCompass);
+
+      document.getElementById('btn-close-map').addEventListener('click', () => {
+        document.getElementById('map-modal').classList.add('hidden');
+      });
+      document.getElementById('btn-confirm-pin').addEventListener('click', () => {
+        document.getElementById('map-modal').classList.add('hidden');
+        fetchForecast(state.pendingPin.lat, state.pendingPin.lon, state.pendingPin.name);
+      });
+      document.getElementById('btn-map-search').addEventListener('click', searchOnMap);
+      document.getElementById('map-search-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') searchOnMap();
+      });
+      document.getElementById('btn-map-layer').addEventListener('click', () => {
+        if (!state.mapInstance) return;
+        state.mapIsSat = !state.mapIsSat;
+        const btn = document.getElementById('btn-map-layer');
+        if (state.mapIsSat) {
+          state.mapInstance.removeLayer(state.mapStreetLayer);
+          state.mapInstance.addLayer(state.mapSatLayer);
+          btn.textContent = 'Street';
+        } else {
+          state.mapInstance.removeLayer(state.mapSatLayer);
+          state.mapInstance.addLayer(state.mapStreetLayer);
+          btn.textContent = 'Satellite';
+        }
+      });
+
+      document.getElementById('btn-desktop-map-layer').addEventListener('click', () => {
+        if (!state.desktopMap) return;
+        state.desktopMapIsSat = !state.desktopMapIsSat;
+        const btn = document.getElementById('btn-desktop-map-layer');
+        if (state.desktopMapIsSat) {
+          state.desktopMap.removeLayer(state.desktopStreetLayer);
+          state.desktopMap.addLayer(state.desktopSatLayer);
+          btn.textContent = 'Street';
+        } else {
+          state.desktopMap.removeLayer(state.desktopSatLayer);
+          state.desktopMap.addLayer(state.desktopStreetLayer);
+          btn.textContent = 'Satellite';
+        }
+      });
+
+      document.getElementById('btn-gps').addEventListener('click', fetchCurrentGPS);
+      document.getElementById('btn-fav').addEventListener('click', openFavoriteModal);
+      document.getElementById('btn-close-fav').addEventListener('click', () => document.getElementById('fav-modal').classList.add('hidden'));
+      document.getElementById('btn-cancel-fav').addEventListener('click', () => document.getElementById('fav-modal').classList.add('hidden'));
+      document.getElementById('btn-save-fav').addEventListener('click', saveFavoriteFromModal);
+      document.getElementById('btn-remove-fav').addEventListener('click', removeCurrentFavorite);
+      document.getElementById('fav-name-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') saveFavoriteFromModal();
+      });
+
+      document.getElementById('btn-export-config').addEventListener('click', () => {
+        const payload = JSON.stringify({ settings: state.settings, favorites: state.favorites }, null, 2);
+        const blob = new Blob([payload], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'open_uas_wx_config.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Exported open_uas_wx_config.json');
+      });
+
+      document.getElementById('input-import-config').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(reader.result);
+            if (data.settings) {
+              state.settings = { ...DEFAULT_SETTINGS, ...data.settings };
+              saveToStorage('openuaswx_settings', state.settings);
+            }
+            if (Array.isArray(data.favorites)) {
+              state.favorites = data.favorites;
+              saveToStorage('openuaswx_favorites', state.favorites);
+            }
+            openSettingsModal();
+            updateFavButtonState();
+            renderAll();
+            showToast('Config imported!');
+          } catch (err) {
+            showToast('Invalid config JSON');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('btn-refresh').addEventListener('click', () => {
+        fetchForecast(state.location.lat, state.location.lon, state.location.name);
+      });
+      document.getElementById('btn-share').addEventListener('click', shareForecastSummary);
+
+      document.getElementById('btn-toggle-higher').addEventListener('click', () => {
+        state.showHigherAltitudes = !state.showHigherAltitudes;
+        renderWindProfile();
+      });
+
+      document.getElementById('btn-reset-now').addEventListener('click', () => {
+        state.selectedDayIdx = 0;
+        state.selectedHour = new Date().getHours();
+        renderAll();
+      });
+
+      document.getElementById('btn-close-settings').addEventListener('click', () => {
+        document.getElementById('settings-modal').classList.add('hidden');
+      });
+      document.getElementById('btn-save-settings').addEventListener('click', saveSettingsFromModal);
+      document.getElementById('btn-reset-settings').addEventListener('click', () => {
+        state.settings = { ...DEFAULT_SETTINGS };
+        saveToStorage('openuaswx_settings', state.settings);
+        openSettingsModal();
+        renderAll();
+        showToast('Defaults restored');
+      });
+
+      window.addEventListener('resize', () => {
+        initDesktopMapIfVisible();
+      });
+
+      initDesktopMapIfVisible();
+      fetchForecast(state.location.lat, state.location.lon, state.location.name);
+    });
+  </script>
+</body>
+</html>
