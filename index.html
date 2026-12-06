@@ -5,7 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#0f2454" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f2454'/%3E%3Ccircle cx='7' cy='8' r='4' fill='none' stroke='%2365e61c' stroke-width='1.8'/%3E%3Ccircle cx='25' cy='8' r='4' fill='none' stroke='%2365e61c' stroke-width='1.8'/%3E%3Ccircle cx='7' cy='24' r='4' fill='none' stroke='%2365e61c' stroke-width='1.8'/%3E%3Ccircle cx='25' cy='24' r='4' fill='none' stroke='%2365e61c' stroke-width='1.8'/%3E%3Cpath d='M9 10L23 22M23 10L9 22' stroke='%23cbd5e1' stroke-width='2'/%3E%3Crect x='10' y='10' width='12' height='12' rx='5' fill='%231e293b' stroke='%2365e61c' stroke-width='1.8'/%3E%3Ccircle cx='14' cy='15' r='1.5' fill='%2365e61c'/%3E%3Ccircle cx='18' cy='15' r='1.5' fill='%2365e61c'/%3E%3C/svg%3E" />
   <title>open.uas.wx — Flight Weather &amp; Wind Profile</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
@@ -15,51 +18,12 @@
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
     :root {
-      --bg-app: #000000;
-      --bg-surface: #0b0d11;
-      --bg-surface-2: #11151d;
-      --bg-input: #0e1013;
+      --bg-black: #000000;
+      --bg-panel: #0b0d11;
       --bg-nav: #1b212c;
-      --bg-scrubber: #07080a;
-      --bg-th: #000000;
-      --bg-alt: #4f2c2c;
-      --bg-banner: #5c5e56;
-      --text-main: #f3f4f6;
-      --text-muted: #9ca3af;
-      --border-main: #26292e;
-      --border-subtle: #1f242d;
       --cell-green: #457343;
       --cell-red: #803636;
-      --accent: #38bdf8;
-      --accent-green: #22c55e;
-      --compass-bg: #07090d;
-      --compass-ring: #2d333d;
-      --compass-inner: #1e232b;
-      --compass-label: #9ca3af;
-    }
-
-    body.light-mode {
-      --bg-app: #f1f5f9;
-      --bg-surface: #ffffff;
-      --bg-surface-2: #f8fafc;
-      --bg-input: #f8fafc;
-      --bg-nav: #ffffff;
-      --bg-scrubber: #e2e8f0;
-      --bg-th: #f8fafc;
-      --bg-alt: #334155;
-      --bg-banner: #475569;
-      --text-main: #0f172a;
-      --text-muted: #475569;
-      --border-main: #cbd5e1;
-      --border-subtle: #cbd5e1;
-      --cell-green: #3f7a43;
-      --cell-red: #a13535;
-      --accent: #0284c7;
-      --accent-green: #16a34a;
-      --compass-bg: #f8fafc;
-      --compass-ring: #cbd5e1;
-      --compass-inner: #e2e8f0;
-      --compass-label: #334155;
+      --border-grid: #26292e;
     }
 
     * {
@@ -70,8 +34,8 @@
     html, body {
       margin: 0;
       padding: 0;
-      background-color: var(--bg-app);
-      color: var(--text-main);
+      background-color: var(--bg-black);
+      color: #f3f4f6;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       height: 100%;
       overflow-x: hidden;
@@ -84,9 +48,9 @@
       height: 100dvh;
       display: flex;
       flex-direction: column;
-      background-color: var(--bg-app);
-      border-left: 1px solid var(--border-subtle);
-      border-right: 1px solid var(--border-subtle);
+      background-color: var(--bg-black);
+      border-left: 1px solid #1f242d;
+      border-right: 1px solid #1f242d;
       position: relative;
       overflow: hidden;
     }
@@ -104,78 +68,57 @@
       }
     }
 
-    .themed-surface {
-      background-color: var(--bg-surface);
-      border-color: var(--border-main);
-    }
-    .themed-surface-2 {
-      background-color: var(--bg-surface-2);
-      border-color: var(--border-main);
-    }
-    .themed-input-wrap {
-      background-color: var(--bg-input);
-      border-color: var(--border-main);
-    }
-    .themed-scrubber {
-      background-color: var(--bg-scrubber);
-      border-color: var(--border-main);
-    }
-    .themed-nav {
-      background-color: var(--bg-nav);
-      border-color: var(--border-main);
-    }
-    .themed-text { color: var(--text-main); }
-    .themed-muted { color: var(--text-muted); }
-
     .scroll-area::-webkit-scrollbar {
       width: 5px;
       height: 5px;
     }
     .scroll-area::-webkit-scrollbar-track {
-      background: var(--bg-app);
+      background: #0a0a0a;
     }
     .scroll-area::-webkit-scrollbar-thumb {
-      background: #475569;
+      background: #2f3640;
       border-radius: 4px;
     }
 
-    /* Forecast Table */
+    /* Forecast Table with Sticky Header */
     .forecast-table {
       width: 100%;
-      border-collapse: collapse;
+      border-collapse: separate;
+      border-spacing: 0;
       table-layout: fixed;
       font-variant-numeric: tabular-nums;
     }
 
     .forecast-table th,
     .forecast-table td {
-      border: 1px solid var(--border-main);
+      border-right: 1px solid var(--border-grid);
+      border-bottom: 1px solid var(--border-grid);
       text-align: center;
       padding: 0;
     }
 
-    .forecast-th-wrap {
-      height: auto;
-      background: var(--bg-th);
+    .forecast-table th:first-child,
+    .forecast-table td:first-child {
+      border-left: 1px solid var(--border-grid);
+    }
+
+    .forecast-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: #05070a;
+      border-top: 1px solid var(--border-grid);
+      border-bottom: 1px solid #383e47;
       vertical-align: middle;
-      padding: 6px 2px 4px 2px;
+      padding: 7px 2px;
     }
 
     .forecast-th-text {
       font-size: 10.5px;
       font-weight: 600;
-      color: var(--text-main);
+      color: #f3f4f6;
       line-height: 1.2;
       word-break: break-word;
-    }
-
-    .forecast-icon-row td {
-      background: var(--bg-th);
-      height: 26px;
-      font-size: 15px;
-      color: var(--text-main);
-      padding: 2px 0;
-      line-height: 1;
     }
 
     .forecast-row {
@@ -184,18 +127,15 @@
     }
 
     .forecast-row:hover {
-      filter: brightness(1.1);
+      filter: brightness(1.12);
     }
 
     .forecast-row.selected-row td {
       box-shadow: inset 0 1.5px 0 #ffffff, inset 0 -1.5px 0 #ffffff;
     }
-    body.light-mode .forecast-row.selected-row td {
-      box-shadow: inset 0 2px 0 #0f172a, inset 0 -2px 0 #0f172a;
-    }
 
     .forecast-row td {
-      height: 24px;
+      height: 25px;
       font-size: 11.5px;
       font-weight: 500;
       color: #ffffff;
@@ -203,47 +143,54 @@
       overflow: hidden;
     }
 
-    /* Wind Profile Table */
+    /* Wind Profile Table with Sticky Header */
     .wind-table {
       width: 100%;
-      border-collapse: collapse;
+      border-collapse: separate;
+      border-spacing: 0;
       table-layout: fixed;
       font-variant-numeric: tabular-nums;
     }
 
     .wind-table th,
     .wind-table td {
-      border: 1px solid var(--border-main);
+      border-right: 1px solid #2b2f36;
+      border-bottom: 1px solid #2b2f36;
       text-align: center;
     }
 
+    .wind-table th:first-child,
+    .wind-table td:first-child {
+      border-left: 1px solid #2b2f36;
+    }
+
     .wind-table thead .banner-row th {
-      background: var(--bg-banner);
+      position: sticky;
+      top: 0;
+      z-index: 11;
+      background: #5c5e56;
       color: #ffffff;
       font-size: 13px;
       font-weight: 600;
       padding: 5px 6px;
+      border-top: 1px solid #2b2f36;
     }
 
     .wind-table thead .col-header th {
-      background: var(--bg-th);
-      color: var(--text-main);
+      position: sticky;
+      top: 29px;
+      z-index: 10;
+      background: #05070a;
+      color: #f3f4f6;
       font-size: 12px;
       font-style: italic;
       font-weight: 500;
-      padding: 5px 2px;
-    }
-
-    .wind-table thead .icon-header th {
-      background: var(--bg-th);
-      color: var(--text-main);
-      font-size: 15px;
-      padding: 4px 2px;
-      line-height: 1;
+      padding: 6px 2px;
+      border-bottom: 1px solid #383e47;
     }
 
     .wind-table tbody td {
-      height: 26px;
+      height: 27px;
       font-size: 12.5px;
       font-weight: 500;
       color: #ffffff;
@@ -252,8 +199,8 @@
 
     .cell-green { background-color: var(--cell-green); }
     .cell-red { background-color: var(--cell-red); }
-    .cell-alt { background-color: var(--bg-alt); color: #ffffff; }
-    .cell-time { background-color: var(--bg-th); color: var(--text-main) !important; }
+    .cell-alt { background-color: #4f2c2c; }
+    .cell-time { background-color: #05070a; color: #f3f4f6; }
 
     /* Timeline scrubber */
     .timeline-track {
@@ -264,7 +211,7 @@
       cursor: pointer;
       touch-action: none;
       user-select: none;
-      border: 1px solid var(--border-main);
+      border: 1px solid #2e333c;
       background: #14171c;
     }
 
@@ -351,7 +298,7 @@
 <body>
   <div class="app-shell">
     <!-- Classic Navy Header -->
-    <header class="flex items-center justify-between px-3 py-2 gap-2 shrink-0" style="background: linear-gradient(180deg, #16327d 0%, #0e2156 100%); border-bottom: 1px solid #091538;">
+    <header class="flex items-center justify-between px-3 py-2 gap-2 shrink-0 relative z-[1400]" style="background: linear-gradient(180deg, #16327d 0%, #0e2156 100%); border-bottom: 1px solid #091538;">
       <div class="flex items-center gap-2 shrink-0">
         <!-- Cute Mini Drone Mascot SVG -->
         <svg width="26" height="26" viewBox="0 0 32 32" fill="none" class="shrink-0" aria-hidden="true">
@@ -369,50 +316,65 @@
         <span id="live-dot" title="Live data status" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
       </div>
 
-      <!-- Multiple Weather Source Toggles -->
-      <div id="source-toggles" class="flex items-center bg-black/35 border border-white/15 rounded-md p-0.5 gap-0.5 overflow-x-auto">
-        <button data-source="best_match" class="src-btn px-2 py-0.5 rounded text-[10px] lg:text-xs font-semibold bg-emerald-500 text-black transition">Auto</button>
-        <button data-source="ecmwf_ifs025" class="src-btn px-2 py-0.5 rounded text-[10px] lg:text-xs font-medium text-blue-100 hover:bg-white/10 transition">ECMWF</button>
-        <button data-source="gfs_seamless" class="src-btn px-2 py-0.5 rounded text-[10px] lg:text-xs font-medium text-blue-100 hover:bg-white/10 transition">GFS</button>
-        <button data-source="icon_seamless" class="src-btn px-2 py-0.5 rounded text-[10px] lg:text-xs font-medium text-blue-100 hover:bg-white/10 transition">ICON</button>
-      </div>
-
-      <div class="flex items-center gap-1 shrink-0">
-        <button id="btn-theme-toggle" title="Toggle Dark / Light Mode" class="p-1.5 rounded-md text-white/90 hover:bg-white/15 active:scale-95 transition text-sm leading-none">
-          ☀️
+      <div class="flex items-center gap-1.5 shrink-0">
+        <!-- Daytime / Whole Day Toggle -->
+        <button id="btn-day-toggle" title="Toggle Daytime Only (06:00–20:00) vs Whole Day (24h)" class="px-2 py-1 rounded-md bg-black/35 hover:bg-black/50 border border-white/20 text-amber-300 text-xs font-medium transition">
+          Day
         </button>
+
+        <!-- Single Compact Weather Model Dropdown Button -->
+        <div class="relative">
+          <button id="btn-model-select" title="Select Weather Model" class="flex items-center gap-1 px-2.5 py-1 rounded-md bg-black/35 hover:bg-black/50 border border-white/20 text-white text-xs font-medium transition">
+            <span id="model-btn-label">Auto</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+
+          <div id="model-dropdown" class="hidden absolute right-0 top-full mt-1.5 w-44 bg-[#131720] border border-zinc-700 rounded-lg shadow-2xl overflow-hidden z-[1500]">
+            <div class="px-3 py-1.5 text-[10px] uppercase tracking-wider text-gray-400 bg-zinc-900/90 border-b border-zinc-800">Weather Model</div>
+            <button data-source="best_match" class="model-opt w-full text-left px-3 py-2 text-xs text-emerald-400 font-semibold hover:bg-zinc-800 flex items-center justify-between">
+              <span>Auto (Best Match)</span><span>✓</span>
+            </button>
+            <button data-source="ecmwf_ifs025" class="model-opt w-full text-left px-3 py-2 text-xs text-gray-200 hover:bg-zinc-800 flex items-center justify-between border-t border-zinc-800/60">
+              <span>ECMWF</span><span></span>
+            </button>
+            <button data-source="gfs_seamless" class="model-opt w-full text-left px-3 py-2 text-xs text-gray-200 hover:bg-zinc-800 flex items-center justify-between border-t border-zinc-800/60">
+              <span>GFS</span><span></span>
+            </button>
+            <button data-source="icon_seamless" class="model-opt w-full text-left px-3 py-2 text-xs text-gray-200 hover:bg-zinc-800 flex items-center justify-between border-t border-zinc-800/60">
+              <span>ICON</span><span></span>
+            </button>
+          </div>
+        </div>
+
         <button id="btn-desktop-settings" title="Flight Thresholds & Settings" class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/10 hover:bg-white/20 text-white text-xs font-medium transition">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
           </svg>
           <span>Thresholds</span>
         </button>
+
         <button id="btn-refresh" title="Refresh Forecast" class="p-1.5 rounded-md text-white/90 hover:bg-white/15 active:scale-95 transition">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
             <path d="M21 3v5h-5"/>
           </svg>
         </button>
-        <button id="btn-share" title="Share Forecast" class="p-1.5 rounded-md text-white/90 hover:bg-white/15 active:scale-95 transition">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
-            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
-          </svg>
-        </button>
       </div>
     </header>
 
     <!-- Location Search & GPS Bar -->
-    <div class="px-2.5 py-1.5 themed-surface flex items-center gap-2 shrink-0 relative z-[1200] border-b">
-      <button id="btn-gps" title="Use Current GPS Location" class="p-2 rounded-md text-sky-500 hover:bg-black/10 active:scale-95 transition shrink-0">
+    <div class="px-2.5 py-1.5 bg-black flex items-center gap-2 shrink-0 relative z-[1200] border-b border-zinc-900">
+      <button id="btn-gps" title="Use Current GPS Location" class="p-2 rounded-md text-sky-400 hover:bg-zinc-900 active:scale-95 transition shrink-0">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
           <path d="M21 3L3 10.53v.98l6.84 2.65L12.48 21h.98L21 3z"/>
         </svg>
       </button>
 
       <div class="relative flex-1 min-w-0">
-        <div class="flex items-center themed-input-wrap border rounded-md px-2.5 py-1.5 focus-within:border-sky-500 transition">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0 mr-2 themed-muted">
+        <div class="flex items-center bg-[#0e1013] border border-zinc-700/80 rounded-md px-2.5 py-1.5 focus-within:border-sky-500 transition">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2" class="shrink-0 mr-2">
             <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
           </svg>
           <input
@@ -420,40 +382,40 @@
             type="text"
             placeholder="Search city, place, or lat, lon..."
             autocomplete="off"
-            class="w-full bg-transparent text-xs sm:text-sm themed-text placeholder-gray-400 focus:outline-none truncate"
+            class="w-full bg-transparent text-xs sm:text-sm text-gray-100 placeholder-gray-500 focus:outline-none truncate"
           />
-          <button id="btn-clear-search" class="hidden themed-muted hover:opacity-80 px-1 text-xs" title="Clear">✕</button>
-          <button id="btn-fav" title="Save or Name Favorite" class="ml-1 themed-muted hover:text-yellow-400 transition shrink-0">
+          <button id="btn-clear-search" class="hidden text-gray-500 hover:text-gray-200 px-1 text-xs" title="Clear">✕</button>
+          <button id="btn-fav" title="Save or Name Favorite" class="ml-1 text-gray-400 hover:text-yellow-400 transition shrink-0">
             <svg id="fav-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
             </svg>
           </button>
         </div>
 
-        <div id="search-dropdown" class="hidden absolute left-0 right-0 top-full mt-1 themed-surface border rounded-lg shadow-2xl max-h-64 overflow-y-auto z-[1300]"></div>
+        <div id="search-dropdown" class="hidden absolute left-0 right-0 top-full mt-1 bg-[#14171d] border border-zinc-700 rounded-lg shadow-2xl max-h-64 overflow-y-auto z-[1300]"></div>
       </div>
 
-      <div class="hidden lg:flex items-center gap-3 text-[11px] themed-muted shrink-0 pl-1">
+      <div class="hidden lg:flex items-center gap-3 text-[11px] text-gray-400 shrink-0 pl-1">
         <span id="last-update-desktop">Source: Auto</span>
-        <span id="coords-desktop" class="font-mono opacity-80">-26.2120, 28.2596</span>
+        <span id="coords-desktop" class="font-mono text-gray-500">-26.2120, 28.2596</span>
       </div>
     </div>
 
     <!-- Mobile Status Strip -->
-    <div class="lg:hidden px-3 py-0.5 themed-surface flex items-center justify-between text-[11px] themed-muted shrink-0 border-b">
+    <div class="lg:hidden px-3 py-0.5 bg-black flex items-center justify-between text-[11px] text-gray-400 shrink-0 border-b border-zinc-900">
       <span id="last-update-text">Last update: loading...</span>
-      <span id="coords-text" class="font-mono text-[10px] opacity-80">-26.2120, 28.2596</span>
+      <span id="coords-text" class="font-mono text-[10px] text-gray-500">-26.2120, 28.2596</span>
     </div>
 
     <!-- Main Content Area -->
-    <main class="flex-1 overflow-y-auto lg:overflow-hidden scroll-area relative lg:grid lg:grid-cols-12 lg:gap-2 lg:p-2">
-      <div id="loading-overlay" class="hidden absolute inset-0 bg-black/70 backdrop-blur-[1px] z-20 flex flex-col items-center justify-center gap-2">
+    <main class="flex-1 overflow-y-auto lg:overflow-hidden scroll-area bg-black relative lg:grid lg:grid-cols-12 lg:gap-2 lg:p-2">
+      <div id="loading-overlay" class="hidden absolute inset-0 bg-black/75 backdrop-blur-[1px] z-20 flex flex-col items-center justify-center gap-2">
         <div class="w-7 h-7 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin"></div>
-        <span class="text-xs text-white">Fetching forecast data...</span>
+        <span class="text-xs text-gray-300">Fetching forecast data...</span>
       </div>
 
       <!-- PANEL 1: FORECAST TABLE -->
-      <section id="view-forecast" class="w-full lg:col-span-5 lg:block lg:h-full lg:overflow-y-auto scroll-area lg:border lg:rounded-lg themed-surface">
+      <section id="view-forecast" class="w-full lg:col-span-5 lg:block lg:h-full lg:overflow-y-auto scroll-area lg:border lg:border-zinc-800 lg:rounded-lg bg-black">
         <table class="forecast-table">
           <colgroup>
             <col style="width: 12.5%" />
@@ -467,24 +429,14 @@
           </colgroup>
           <thead>
             <tr>
-              <th class="forecast-th-wrap"><div class="forecast-th-text">Time</div></th>
-              <th class="forecast-th-wrap cursor-pointer" id="th-wind-click" title="Arrows show direction wind is blowing TO. Tap to change altitude."><div class="forecast-th-text" id="th-wind-label">Wind-Gust<br/><span class="text-[9.5px] font-normal themed-muted">m/s @ 50m (to)</span></div></th>
-              <th class="forecast-th-wrap"><div class="forecast-th-text">Temp<br/><span class="text-[9.5px] font-normal themed-muted">°C</span></div></th>
-              <th class="forecast-th-wrap"><div class="forecast-th-text">Prob<br/><span class="text-[9.5px] font-normal themed-muted">%</span></div></th>
-              <th class="forecast-th-wrap"><div class="forecast-th-text">Rain<br/><span class="text-[9.5px] font-normal themed-muted">lvl</span></div></th>
-              <th class="forecast-th-wrap"><div class="forecast-th-text">Cloud<br/><span class="text-[9.5px] font-normal themed-muted">%</span></div></th>
-              <th class="forecast-th-wrap"><div class="forecast-th-text">Vis<br/><span class="text-[9.5px] font-normal themed-muted">km</span></div></th>
-              <th class="forecast-th-wrap"><div class="forecast-th-text">Kp</div></th>
-            </tr>
-            <tr class="forecast-icon-row">
-              <td>🕒</td>
-              <td title="Arrow points direction wind blows TO">➔</td>
-              <td>🌡️</td>
-              <td>☔</td>
-              <td>🌧️</td>
-              <td>☁️</td>
-              <td>👁️</td>
-              <td class="text-[11px] font-bold">Kp</td>
+              <th><div class="forecast-th-text">Time</div></th>
+              <th class="cursor-pointer" id="th-wind-click" title="Arrows show direction wind is blowing TO. Tap to change altitude."><div class="forecast-th-text" id="th-wind-label">Wind-Gust<br/><span class="text-[9.5px] font-normal text-gray-400">m/s @ 50m (to)</span></div></th>
+              <th><div class="forecast-th-text">Temp<br/><span class="text-[9.5px] font-normal text-gray-400">°C</span></div></th>
+              <th><div class="forecast-th-text">Prob<br/><span class="text-[9.5px] font-normal text-gray-400">%</span></div></th>
+              <th><div class="forecast-th-text" id="th-rain-label">Rain<br/><span class="text-[9.5px] font-normal text-gray-400">lvl</span></div></th>
+              <th><div class="forecast-th-text">Cloud<br/><span class="text-[9.5px] font-normal text-gray-400">%</span></div></th>
+              <th><div class="forecast-th-text">Vis<br/><span class="text-[9.5px] font-normal text-gray-400">km</span></div></th>
+              <th><div class="forecast-th-text">Kp</div></th>
             </tr>
           </thead>
           <tbody id="forecast-tbody"></tbody>
@@ -492,7 +444,7 @@
       </section>
 
       <!-- PANEL 2: WIND PROFILE -->
-      <section id="view-wind" class="hidden w-full pb-3 lg:col-span-4 lg:block lg:h-full lg:overflow-y-auto scroll-area lg:border lg:rounded-lg themed-surface">
+      <section id="view-wind" class="hidden w-full pb-3 lg:col-span-4 lg:block lg:h-full lg:overflow-y-auto scroll-area lg:border lg:border-zinc-800 lg:rounded-lg bg-black">
         <div class="p-1.5 lg:p-2">
           <table class="wind-table">
             <colgroup>
@@ -511,31 +463,25 @@
                 <th>Gust (to)</th>
                 <th>Temperature</th>
               </tr>
-              <tr class="icon-header">
-                <th>↑</th>
-                <th title="Direction wind blows TO">→</th>
-                <th title="Direction gust blows TO">➡</th>
-                <th>🌡️</th>
-              </tr>
             </thead>
             <tbody id="wind-tbody"></tbody>
           </table>
 
           <div class="mt-2 text-center">
-            <button id="btn-toggle-higher" class="text-xs font-medium text-sky-500 hover:text-sky-400 py-1 px-3 rounded transition">
+            <button id="btn-toggle-higher" class="text-xs font-medium text-sky-400 hover:text-sky-300 py-1 px-3 rounded transition">
               « Show Higher (up to 915m)
             </button>
           </div>
-          <p class="text-[11px] italic themed-muted text-center mt-1">
+          <p class="text-[11px] italic text-gray-400 text-center mt-1">
             AGL: Above ground level · Arrows show direction wind blows TO.
           </p>
 
-          <div id="wind-hour-summary" class="mt-3 mx-1 p-2.5 rounded-lg themed-surface-2 border flex items-center justify-between text-xs">
+          <div id="wind-hour-summary" class="mt-3 mx-1 p-2.5 rounded-lg bg-[#0d1016] border border-zinc-800 flex items-center justify-between text-xs">
             <div class="flex items-center gap-2">
               <span id="wind-summary-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-              <span id="wind-summary-label" class="font-medium themed-text">Within thresholds</span>
+              <span id="wind-summary-label" class="font-medium text-gray-200">Within thresholds</span>
             </div>
-            <span id="wind-summary-meta" class="themed-muted text-[11px]"></span>
+            <span id="wind-summary-meta" class="text-gray-400 text-[11px]"></span>
           </div>
         </div>
       </section>
@@ -543,117 +489,109 @@
       <!-- PANEL 3: RIGHT ASIDE ON DESKTOP (MAP + COMPASS) / FULL-SCREEN COMPASS TAB ON MOBILE -->
       <aside id="view-compass-aside" class="hidden lg:flex lg:col-span-3 lg:flex-col lg:gap-2 lg:h-full lg:overflow-y-auto scroll-area p-2 lg:p-0">
         <!-- Desktop Inline Map Pin Card -->
-        <div class="hidden lg:flex themed-surface border rounded-lg overflow-hidden flex-col shrink-0">
-          <div class="px-3 py-1.5 themed-surface-2 border-b flex items-center justify-between">
-            <span class="text-xs font-semibold themed-text flex items-center gap-1.5">
-              <span class="text-emerald-500">📍</span> Map Pin Drop
+        <div class="hidden lg:flex bg-[#0b0d11] border border-zinc-800 rounded-lg overflow-hidden flex-col shrink-0">
+          <div class="px-3 py-1.5 bg-[#11151d] border-b border-zinc-800 flex items-center justify-between">
+            <span class="text-xs font-semibold text-gray-200 flex items-center gap-1.5">
+              <span class="text-emerald-400">📍</span> Map Pin Drop
             </span>
-            <button id="btn-desktop-map-layer" class="px-2 py-0.5 bg-sky-600/20 hover:bg-sky-600/30 text-sky-500 text-[10px] font-medium rounded border border-sky-500/30 transition">Satellite</button>
+            <button id="btn-desktop-map-layer" class="px-2 py-0.5 bg-zinc-800 hover:bg-zinc-700 text-gray-200 text-[10px] rounded border border-zinc-700 transition">Satellite</button>
           </div>
           <div id="desktop-map" style="width: 100%; height: 165px;"></div>
-          <div class="px-3 py-1.5 themed-surface-2 border-t flex items-center justify-between text-[11px] themed-muted">
+          <div class="px-3 py-1.5 bg-[#0e1117] border-t border-zinc-800 flex items-center justify-between text-[11px] text-gray-400">
             <span class="truncate">Click map or drag pin to update</span>
-            <span id="desktop-map-coords" class="font-mono text-[10px] shrink-0 ml-2">-26.2120, 28.2596</span>
+            <span id="desktop-map-coords" class="font-mono text-[10px] text-gray-300 shrink-0 ml-2">-26.2120, 28.2596</span>
           </div>
         </div>
 
-        <!-- Compass Rose & Wind Stats Card -->
-        <div class="themed-surface border rounded-lg p-3 flex-1 flex flex-col justify-between">
-          <div class="flex items-center justify-between border-b pb-2 mb-2 gap-1" style="border-color: var(--border-main);">
-            <span class="text-xs font-semibold themed-text whitespace-nowrap">Compass &amp; Wind</span>
-            <div class="flex items-center gap-1.5">
-              <button id="btn-phone-compass" title="Sync compass dial with your phone's heading" class="px-2 py-0.5 rounded text-[10px] font-medium bg-sky-500/15 border border-sky-500/35 text-sky-500 hover:bg-sky-500/25 transition">
-                🧭 Live: OFF
-              </button>
-              <span id="compass-hour-badge" class="text-[11px] font-mono text-sky-500">18:00 @ 50m</span>
-            </div>
+        <!-- Wind Compass Rose & Wind Stats Card -->
+        <div class="bg-[#0b0d11] border border-zinc-800 rounded-lg p-3 flex-1 flex flex-col justify-between">
+          <div class="flex items-center justify-between border-b border-zinc-800 pb-2 mb-2 gap-1">
+            <span class="text-xs font-semibold text-gray-200 whitespace-nowrap">Wind Compass &amp; Stats</span>
+            <span id="compass-hour-badge" class="text-[11px] font-mono text-sky-400">18:00 @ 50m</span>
           </div>
 
           <div class="flex flex-col sm:flex-row lg:flex-row items-center gap-3">
-            <!-- Animated SVG Compass Rose -->
+            <!-- Animated SVG Wind Compass Rose -->
             <div class="relative shrink-0 w-[160px] h-[160px] lg:w-[122px] lg:h-[122px] flex items-center justify-center">
               <svg id="compass-svg" viewBox="0 0 140 140" class="w-full h-full">
-                <g id="compass-dial-group" transform="rotate(0 70 70)">
-                  <circle cx="70" cy="70" r="62" style="fill: var(--compass-bg); stroke: var(--compass-ring);" stroke-width="1.5"/>
-                  <circle cx="70" cy="70" r="46" fill="none" style="stroke: var(--compass-inner);" stroke-width="1" stroke-dasharray="3 3"/>
-                  <g style="stroke: var(--compass-ring);" stroke-width="1.2">
-                    <line x1="70" y1="8" x2="70" y2="15"/>
-                    <line x1="70" y1="125" x2="70" y2="132"/>
-                    <line x1="8" y1="70" x2="15" y2="70"/>
-                    <line x1="125" y1="70" x2="132" y2="70"/>
-                    <line x1="26" y1="26" x2="31" y2="31"/>
-                    <line x1="114" y1="26" x2="109" y2="31"/>
-                    <line x1="26" y1="114" x2="31" y2="109"/>
-                    <line x1="114" y1="114" x2="109" y2="109"/>
-                  </g>
-                  <text x="70" y="24" text-anchor="middle" fill="#ef4444" font-size="10" font-weight="700">N</text>
-                  <text x="70" y="122" text-anchor="middle" style="fill: var(--compass-label);" font-size="9.5" font-weight="600">S</text>
-                  <text x="120" y="73" text-anchor="middle" style="fill: var(--compass-label);" font-size="9.5" font-weight="600">E</text>
-                  <text x="20" y="73" text-anchor="middle" style="fill: var(--compass-label);" font-size="9.5" font-weight="600">W</text>
-                  <text x="103" y="39" text-anchor="middle" style="fill: var(--text-muted);" font-size="7.5">NE</text>
-                  <text x="103" y="106" text-anchor="middle" style="fill: var(--text-muted);" font-size="7.5">SE</text>
-                  <text x="37" y="106" text-anchor="middle" style="fill: var(--text-muted);" font-size="7.5">SW</text>
-                  <text x="37" y="39" text-anchor="middle" style="fill: var(--text-muted);" font-size="7.5">NW</text>
-
-                  <!-- Animated Wind Vector + Natural Curved Airflow Ribbons -->
-                  <g id="compass-needle" transform="rotate(145 70 70)">
-                    <path d="M 52 28 Q 44 50 53 70 T 56 112" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round" class="wind-streak" opacity="0.75"/>
-                    <path d="M 88 28 Q 96 50 87 70 T 84 112" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round" class="wind-streak-2" opacity="0.75"/>
-                    <path d="M 62 24 Q 58 48 64 70 T 66 110" fill="none" stroke="#22c55e" stroke-width="1.8" stroke-linecap="round" class="wind-streak-3" opacity="0.85"/>
-                    <path d="M 78 24 Q 82 48 76 70 T 74 110" fill="none" stroke="#60a5fa" stroke-width="1.3" stroke-linecap="round" class="wind-streak" opacity="0.65"/>
-
-                    <line x1="70" y1="24" x2="70" y2="106" stroke="#22c55e" stroke-width="2" stroke-linecap="round" opacity="0.4"/>
-                    <polygon points="70,118 63,103 77,103" fill="#22c55e"/>
-                    <circle cx="70" cy="22" r="5" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
-                  </g>
+                <circle cx="70" cy="70" r="62" fill="#07090d" stroke="#2d333d" stroke-width="1.5"/>
+                <circle cx="70" cy="70" r="46" fill="none" stroke="#1e232b" stroke-width="1" stroke-dasharray="3 3"/>
+                <g stroke="#4b5563" stroke-width="1">
+                  <line x1="70" y1="8" x2="70" y2="15"/>
+                  <line x1="70" y1="125" x2="70" y2="132"/>
+                  <line x1="8" y1="70" x2="15" y2="70"/>
+                  <line x1="125" y1="70" x2="132" y2="70"/>
+                  <line x1="26" y1="26" x2="31" y2="31"/>
+                  <line x1="114" y1="26" x2="109" y2="31"/>
+                  <line x1="26" y1="114" x2="31" y2="109"/>
+                  <line x1="114" y1="114" x2="109" y2="109"/>
                 </g>
-                <polygon id="phone-heading-pip" points="70,2 66,9 74,9" fill="#22c55e" class="hidden"/>
-                <circle cx="70" cy="70" r="4" fill="#94a3b8"/>
+                <text x="70" y="24" text-anchor="middle" fill="#ef4444" font-size="10" font-weight="700">N</text>
+                <text x="70" y="122" text-anchor="middle" fill="#9ca3af" font-size="9.5" font-weight="600">S</text>
+                <text x="120" y="73" text-anchor="middle" fill="#9ca3af" font-size="9.5" font-weight="600">E</text>
+                <text x="20" y="73" text-anchor="middle" fill="#9ca3af" font-size="9.5" font-weight="600">W</text>
+                <text x="103" y="39" text-anchor="middle" fill="#6b7280" font-size="7.5">NE</text>
+                <text x="103" y="106" text-anchor="middle" fill="#6b7280" font-size="7.5">SE</text>
+                <text x="37" y="106" text-anchor="middle" fill="#6b7280" font-size="7.5">SW</text>
+                <text x="37" y="39" text-anchor="middle" fill="#6b7280" font-size="7.5">NW</text>
+
+                <!-- Animated Wind Vector + Natural Curved Airflow Ribbons -->
+                <g id="compass-needle" transform="rotate(145 70 70)">
+                  <path d="M 52 28 Q 44 50 53 70 T 56 112" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round" class="wind-streak" opacity="0.75"/>
+                  <path d="M 88 28 Q 96 50 87 70 T 84 112" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round" class="wind-streak-2" opacity="0.75"/>
+                  <path d="M 62 24 Q 58 48 64 70 T 66 110" fill="none" stroke="#22c55e" stroke-width="1.8" stroke-linecap="round" class="wind-streak-3" opacity="0.85"/>
+                  <path d="M 78 24 Q 82 48 76 70 T 74 110" fill="none" stroke="#60a5fa" stroke-width="1.3" stroke-linecap="round" class="wind-streak" opacity="0.65"/>
+
+                  <line x1="70" y1="24" x2="70" y2="106" stroke="#22c55e" stroke-width="2" stroke-linecap="round" opacity="0.4"/>
+                  <polygon points="70,118 63,103 77,103" fill="#22c55e"/>
+                  <circle cx="70" cy="22" r="5" fill="#07090d" stroke="#38bdf8" stroke-width="2"/>
+                </g>
+                <circle cx="70" cy="70" r="4" fill="#e5e7eb"/>
               </svg>
             </div>
 
             <!-- Primary Wind Readout -->
             <div class="flex-1 min-w-0 w-full space-y-2 text-center sm:text-left lg:text-left">
               <div>
-                <div class="text-[10px] uppercase tracking-wider themed-muted">Wind-Gust (<span id="stat-alt-label">50m</span>)</div>
-                <div id="stat-wind-gust" class="text-xl font-bold themed-text tabular-nums">6–9 <span class="text-xs font-normal themed-muted">m/s</span></div>
+                <div class="text-[10px] uppercase tracking-wider text-gray-400">Wind-Gust (<span id="stat-alt-label">50m</span>)</div>
+                <div id="stat-wind-gust" class="text-xl font-bold text-white tabular-nums">6–9 <span class="text-xs font-normal text-gray-400">m/s</span></div>
               </div>
               <div>
-                <div class="text-[10px] uppercase tracking-wider themed-muted">Airflow (From → To)</div>
-                <div id="stat-wind-dir" class="text-xs font-semibold text-sky-500">From SE (145°) → NW (325°)</div>
+                <div class="text-[10px] uppercase tracking-wider text-gray-400">Airflow (From → To)</div>
+                <div id="stat-wind-dir" class="text-xs font-semibold text-sky-400">From SE (145°) → NW (325°)</div>
               </div>
               <div>
-                <div class="text-[10px] uppercase tracking-wider themed-muted">Shear (10m → 120m)</div>
-                <div id="stat-wind-shear" class="text-xs font-medium themed-text">+2.1 m/s</div>
+                <div class="text-[10px] uppercase tracking-wider text-gray-400">Shear (10m → 120m)</div>
+                <div id="stat-wind-shear" class="text-xs font-medium text-gray-200">+2.1 m/s</div>
               </div>
             </div>
           </div>
 
           <!-- Secondary Stats Grid -->
-          <div class="grid grid-cols-3 gap-1.5 mt-3 pt-2.5 border-t text-center" style="border-color: var(--border-main);">
-            <div class="themed-surface-2 border rounded p-1.5">
-              <div class="text-[10px] themed-muted">Surface 10m</div>
-              <div id="stat-10m" class="text-xs font-semibold themed-text mt-0.5">5 m/s</div>
+          <div class="grid grid-cols-3 gap-1.5 mt-3 pt-2.5 border-t border-zinc-800/80 text-center">
+            <div class="bg-[#11151d] rounded p-1.5">
+              <div class="text-[10px] text-gray-400">Surface 10m</div>
+              <div id="stat-10m" class="text-xs font-semibold text-white mt-0.5">5 m/s</div>
             </div>
-            <div class="themed-surface-2 border rounded p-1.5">
-              <div class="text-[10px] themed-muted">120m AGL</div>
-              <div id="stat-120m" class="text-xs font-semibold themed-text mt-0.5">7 m/s</div>
+            <div class="bg-[#11151d] rounded p-1.5">
+              <div class="text-[10px] text-gray-400">120m AGL</div>
+              <div id="stat-120m" class="text-xs font-semibold text-white mt-0.5">7 m/s</div>
             </div>
-            <div class="themed-surface-2 border rounded p-1.5">
-              <div class="text-[10px] themed-muted">305m AGL</div>
-              <div id="stat-305m" class="text-xs font-semibold themed-text mt-0.5">9 m/s</div>
+            <div class="bg-[#11151d] rounded p-1.5">
+              <div class="text-[10px] text-gray-400">305m AGL</div>
+              <div id="stat-305m" class="text-xs font-semibold text-white mt-0.5">9 m/s</div>
             </div>
-            <div class="themed-surface-2 border rounded p-1.5">
-              <div class="text-[10px] themed-muted">Temp</div>
-              <div id="stat-temp" class="text-xs font-semibold themed-text mt-0.5">20°C</div>
+            <div class="bg-[#11151d] rounded p-1.5">
+              <div class="text-[10px] text-gray-400">Temp</div>
+              <div id="stat-temp" class="text-xs font-semibold text-white mt-0.5">20°C</div>
             </div>
-            <div class="themed-surface-2 border rounded p-1.5">
-              <div class="text-[10px] themed-muted">Cloud / Vis</div>
-              <div id="stat-cloud-vis" class="text-xs font-semibold themed-text mt-0.5">25% / 16k</div>
+            <div class="bg-[#11151d] rounded p-1.5">
+              <div class="text-[10px] text-gray-400">Cloud / Vis</div>
+              <div id="stat-cloud-vis" class="text-xs font-semibold text-white mt-0.5">25% / 16k</div>
             </div>
-            <div class="themed-surface-2 border rounded p-1.5">
-              <div class="text-[10px] themed-muted">Kp Index</div>
-              <div id="stat-kp" class="text-xs font-semibold themed-text mt-0.5">2.3</div>
+            <div class="bg-[#11151d] rounded p-1.5">
+              <div class="text-[10px] text-gray-400">Kp Index</div>
+              <div id="stat-kp" class="text-xs font-semibold text-white mt-0.5">2.3</div>
             </div>
           </div>
         </div>
@@ -661,10 +599,10 @@
     </main>
 
     <!-- Bottom Timeline Scrubber & Animated Weather Day Pills -->
-    <div class="themed-scrubber border-t px-2.5 pt-2 pb-1.5 shrink-0">
-      <div class="flex items-center justify-between text-[11px] themed-muted mb-1 px-1">
-        <span id="scrubber-now-label">▼ Now</span>
-        <span id="scrubber-selected-label" class="font-semibold themed-text">▼ 18:00</span>
+    <div class="bg-[#07080a] border-t border-zinc-800 px-2.5 pt-2 pb-1.5 shrink-0">
+      <div class="flex items-center justify-between text-[11px] text-gray-300 mb-1 px-1">
+        <span id="scrubber-now-label" class="text-gray-400">▼ Now</span>
+        <span id="scrubber-selected-label" class="font-semibold text-white">▼ 18:00</span>
       </div>
 
       <div class="flex items-center gap-2">
@@ -680,7 +618,7 @@
           </div>
         </div>
 
-        <button id="btn-reset-now" title="Jump to Current Time" class="w-8 h-8 rounded-full border themed-surface-2 themed-text hover:opacity-80 active:scale-95 flex items-center justify-center shrink-0 transition">
+        <button id="btn-reset-now" title="Jump to Current Time" class="w-8 h-8 rounded-full border border-zinc-700 bg-zinc-900 text-gray-200 hover:bg-zinc-800 active:scale-95 flex items-center justify-center shrink-0 transition">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
             <path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>
@@ -692,36 +630,36 @@
     </div>
 
     <!-- Mobile Bottom Navigation Bar -->
-    <nav class="lg:hidden themed-nav border-t grid grid-cols-5 shrink-0 pb-[env(safe-area-inset-bottom)]">
-      <button id="nav-forecast" class="nav-btn py-2 flex flex-col items-center justify-center gap-0.5 text-emerald-500 transition">
+    <nav class="lg:hidden bg-[#1b212c] border-t border-zinc-700/80 grid grid-cols-5 shrink-0 pb-[env(safe-area-inset-bottom)]">
+      <button id="nav-forecast" class="nav-btn py-2 flex flex-col items-center justify-center gap-0.5 text-[#65e61c] transition">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
         </svg>
         <span class="text-[10px] font-medium">Forecast</span>
       </button>
 
-      <button id="nav-wind" class="nav-btn py-2 flex flex-col items-center justify-center gap-0.5 themed-muted transition">
+      <button id="nav-wind" class="nav-btn py-2 flex flex-col items-center justify-center gap-0.5 text-gray-400 hover:text-gray-200 transition">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
           <line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/>
         </svg>
         <span class="text-[10px] font-medium">Altitudes</span>
       </button>
 
-      <button id="nav-compass" class="nav-btn py-2 flex flex-col items-center justify-center gap-0.5 themed-muted transition">
+      <button id="nav-compass" class="nav-btn py-2 flex flex-col items-center justify-center gap-0.5 text-gray-400 hover:text-gray-200 transition">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
         </svg>
         <span class="text-[10px] font-medium">Compass</span>
       </button>
 
-      <button id="nav-map" class="nav-btn py-2 flex flex-col items-center justify-center gap-0.5 themed-muted transition">
+      <button id="nav-map" class="nav-btn py-2 flex flex-col items-center justify-center gap-0.5 text-gray-400 hover:text-gray-200 transition">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/>
         </svg>
         <span class="text-[10px] font-medium">Map Pin</span>
       </button>
 
-      <button id="nav-settings" class="nav-btn py-2 flex flex-col items-center justify-center gap-0.5 themed-muted transition">
+      <button id="nav-settings" class="nav-btn py-2 flex flex-col items-center justify-center gap-0.5 text-gray-400 hover:text-gray-200 transition">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
         </svg>
@@ -730,8 +668,8 @@
     </nav>
 
     <!-- MOBILE MAP PIN DROP MODAL -->
-    <div id="map-modal" class="hidden fixed inset-0 z-[2000] bg-black/80 flex items-center justify-center p-2 sm:p-4">
-      <div class="w-full max-w-[500px] themed-surface border rounded-xl overflow-hidden shadow-2xl flex flex-col">
+    <div id="map-modal" class="hidden fixed inset-0 z-[2000] bg-black/85 flex items-center justify-center p-2 sm:p-4">
+      <div class="w-full max-w-[500px] bg-[#13161c] border border-zinc-700 rounded-xl overflow-hidden shadow-2xl flex flex-col">
         <div class="px-3.5 py-2.5 bg-[#11296b] flex items-center justify-between">
           <div>
             <h2 class="text-sm font-semibold text-white">Drop Pin for Forecast Location</h2>
@@ -740,18 +678,18 @@
           <button id="btn-close-map" class="text-white/80 hover:text-white text-lg px-2 py-0.5">✕</button>
         </div>
 
-        <div class="p-2 themed-surface-2 border-b flex items-center gap-1.5">
-          <input id="map-search-input" type="text" placeholder="Jump map to city or place..." class="flex-1 themed-input-wrap border rounded px-2.5 py-1.5 text-xs themed-text placeholder-gray-400 focus:outline-none focus:border-sky-500" />
+        <div class="p-2 bg-[#0d1015] border-b border-zinc-800 flex items-center gap-1.5">
+          <input id="map-search-input" type="text" placeholder="Jump map to city or place..." class="flex-1 bg-zinc-900 border border-zinc-700 rounded px-2.5 py-1.5 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-sky-500" />
           <button id="btn-map-search" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium rounded transition">Find</button>
-          <button id="btn-map-layer" class="px-2.5 py-1.5 themed-surface border text-xs themed-text rounded transition">Satellite</button>
+          <button id="btn-map-layer" class="px-2.5 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-gray-200 text-xs rounded border border-zinc-700 transition">Satellite</button>
         </div>
 
         <div id="leaflet-map" style="width: 100%; height: 340px;"></div>
 
-        <div class="p-3 themed-surface border-t flex items-center justify-between gap-2">
-          <div class="text-xs themed-muted truncate">
-            <div class="font-medium themed-text truncate" id="map-pin-label">Selected Pin</div>
-            <div class="font-mono text-[11px]" id="map-pin-coords">-26.2120, 28.2596</div>
+        <div class="p-3 bg-[#13161c] border-t border-zinc-800 flex items-center justify-between gap-2">
+          <div class="text-xs text-gray-300 truncate">
+            <div class="font-medium text-white truncate" id="map-pin-label">Selected Pin</div>
+            <div class="font-mono text-[11px] text-gray-400" id="map-pin-coords">-26.2120, 28.2596</div>
           </div>
           <button id="btn-confirm-pin" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg shrink-0 transition">
             Use This Location
@@ -761,22 +699,22 @@
     </div>
 
     <!-- THRESHOLDS, ALTITUDE & UNITS SETTINGS MODAL -->
-    <div id="settings-modal" class="hidden fixed inset-0 z-[2000] bg-black/80 flex items-center justify-center p-3">
-      <div class="w-full max-w-[440px] themed-surface border rounded-xl overflow-hidden shadow-2xl flex flex-col max-h-[88dvh]">
+    <div id="settings-modal" class="hidden fixed inset-0 z-[2000] bg-black/85 flex items-center justify-center p-3">
+      <div class="w-full max-w-[440px] bg-[#13161c] border border-zinc-700 rounded-xl overflow-hidden shadow-2xl flex flex-col max-h-[88dvh]">
         <div class="px-4 py-3 bg-[#11296b] flex items-center justify-between shrink-0">
           <h2 class="text-sm font-semibold text-white">Flight Thresholds, Altitude &amp; Units</h2>
           <button id="btn-close-settings" class="text-white/80 hover:text-white text-lg px-1">✕</button>
         </div>
 
         <div class="p-4 overflow-y-auto scroll-area space-y-3 text-xs">
-          <div class="grid grid-cols-3 gap-2.5">
+          <div class="grid grid-cols-2 gap-2.5">
             <div>
-              <label class="block themed-muted mb-1">Forecast Alt (m)</label>
-              <input id="set-forecast-alt" type="number" step="5" min="5" max="915" class="w-full themed-input-wrap border rounded px-2.5 py-1.5 themed-text" />
+              <label class="block text-gray-400 mb-1">Forecast Alt (m)</label>
+              <input id="set-forecast-alt" type="number" step="5" min="5" max="915" class="w-full bg-zinc-900 border border-zinc-700 rounded px-2.5 py-1.5 text-white" />
             </div>
             <div>
-              <label class="block themed-muted mb-1">Wind Unit</label>
-              <select id="set-wind-unit" class="w-full themed-input-wrap border rounded px-2 py-1.5 themed-text">
+              <label class="block text-gray-400 mb-1">Wind Unit</label>
+              <select id="set-wind-unit" class="w-full bg-zinc-900 border border-zinc-700 rounded px-2 py-1.5 text-white">
                 <option value="ms">m/s</option>
                 <option value="kmh">km/h</option>
                 <option value="mph">mph</option>
@@ -784,54 +722,61 @@
               </select>
             </div>
             <div>
-              <label class="block themed-muted mb-1">Profile Unit</label>
-              <select id="set-alt-unit" class="w-full themed-input-wrap border rounded px-2 py-1.5 themed-text">
+              <label class="block text-gray-400 mb-1">Profile Unit</label>
+              <select id="set-alt-unit" class="w-full bg-zinc-900 border border-zinc-700 rounded px-2 py-1.5 text-white">
                 <option value="m">Meters (m)</option>
                 <option value="ft">Feet (ft)</option>
               </select>
             </div>
-          </div>
-
-          <div class="border-t pt-3 grid grid-cols-2 gap-3" style="border-color: var(--border-main);">
             <div>
-              <label class="block themed-muted mb-1">Max Wind Speed (m/s)</label>
-              <input id="set-max-wind" type="number" step="0.5" min="1" max="40" class="w-full themed-input-wrap border rounded px-2.5 py-1.5 themed-text" />
-            </div>
-            <div>
-              <label class="block themed-muted mb-1">Max Gust Speed (m/s)</label>
-              <input id="set-max-gust" type="number" step="0.5" min="1" max="50" class="w-full themed-input-wrap border rounded px-2.5 py-1.5 themed-text" />
-            </div>
-            <div>
-              <label class="block themed-muted mb-1">Max Precip Prob (%)</label>
-              <input id="set-max-precip-prob" type="number" step="5" min="0" max="100" class="w-full themed-input-wrap border rounded px-2.5 py-1.5 themed-text" />
-            </div>
-            <div>
-              <label class="block themed-muted mb-1">Max Cloud Cover (%)</label>
-              <input id="set-max-cloud" type="number" step="5" min="0" max="100" class="w-full themed-input-wrap border rounded px-2.5 py-1.5 themed-text" />
-            </div>
-            <div>
-              <label class="block themed-muted mb-1">Min Visibility (km)</label>
-              <input id="set-min-vis" type="number" step="0.5" min="0.5" max="30" class="w-full themed-input-wrap border rounded px-2.5 py-1.5 themed-text" />
-            </div>
-            <div>
-              <label class="block themed-muted mb-1">Max Kp Index</label>
-              <input id="set-max-kp" type="number" step="0.5" min="1" max="9" class="w-full themed-input-wrap border rounded px-2.5 py-1.5 themed-text" />
-            </div>
-            <div>
-              <label class="block themed-muted mb-1">Min Temp (°C)</label>
-              <input id="set-min-temp" type="number" step="1" min="-30" max="30" class="w-full themed-input-wrap border rounded px-2.5 py-1.5 themed-text" />
-            </div>
-            <div>
-              <label class="block themed-muted mb-1">Max Temp (°C)</label>
-              <input id="set-max-temp" type="number" step="1" min="15" max="55" class="w-full themed-input-wrap border rounded px-2.5 py-1.5 themed-text" />
+              <label class="block text-gray-400 mb-1">Rain Display</label>
+              <select id="set-rain-unit" class="w-full bg-zinc-900 border border-zinc-700 rounded px-2 py-1.5 text-white">
+                <option value="level">Level (Drizzle / Rain)</option>
+                <option value="mmh">Standard (mm/h)</option>
+              </select>
             </div>
           </div>
 
-          <div class="border-t pt-3 flex items-center justify-between gap-2" style="border-color: var(--border-main);">
-            <span class="text-[11px] themed-muted">Backup / Transfer Config</span>
+          <div class="border-t border-zinc-800 pt-3 grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-gray-400 mb-1">Max Wind Speed (m/s)</label>
+              <input id="set-max-wind" type="number" step="0.5" min="1" max="40" class="w-full bg-zinc-900 border border-zinc-700 rounded px-2.5 py-1.5 text-white" />
+            </div>
+            <div>
+              <label class="block text-gray-400 mb-1">Max Gust Speed (m/s)</label>
+              <input id="set-max-gust" type="number" step="0.5" min="1" max="50" class="w-full bg-zinc-900 border border-zinc-700 rounded px-2.5 py-1.5 text-white" />
+            </div>
+            <div>
+              <label class="block text-gray-400 mb-1">Max Precip Prob (%)</label>
+              <input id="set-max-precip-prob" type="number" step="5" min="0" max="100" class="w-full bg-zinc-900 border border-zinc-700 rounded px-2.5 py-1.5 text-white" />
+            </div>
+            <div>
+              <label class="block text-gray-400 mb-1">Max Cloud Cover (%)</label>
+              <input id="set-max-cloud" type="number" step="5" min="0" max="100" class="w-full bg-zinc-900 border border-zinc-700 rounded px-2.5 py-1.5 text-white" />
+            </div>
+            <div>
+              <label class="block text-gray-400 mb-1">Min Visibility (km)</label>
+              <input id="set-min-vis" type="number" step="0.5" min="0.5" max="30" class="w-full bg-zinc-900 border border-zinc-700 rounded px-2.5 py-1.5 text-white" />
+            </div>
+            <div>
+              <label class="block text-gray-400 mb-1">Max Kp Index</label>
+              <input id="set-max-kp" type="number" step="0.5" min="1" max="9" class="w-full bg-zinc-900 border border-zinc-700 rounded px-2.5 py-1.5 text-white" />
+            </div>
+            <div>
+              <label class="block text-gray-400 mb-1">Min Temp (°C)</label>
+              <input id="set-min-temp" type="number" step="1" min="-30" max="30" class="w-full bg-zinc-900 border border-zinc-700 rounded px-2.5 py-1.5 text-white" />
+            </div>
+            <div>
+              <label class="block text-gray-400 mb-1">Max Temp (°C)</label>
+              <input id="set-max-temp" type="number" step="1" min="15" max="55" class="w-full bg-zinc-900 border border-zinc-700 rounded px-2.5 py-1.5 text-white" />
+            </div>
+          </div>
+
+          <div class="border-t border-zinc-800 pt-3 flex items-center justify-between gap-2">
+            <span class="text-[11px] text-gray-400">Backup / Transfer Config</span>
             <div class="flex items-center gap-1.5">
-              <button id="btn-export-config" class="px-2.5 py-1 themed-surface-2 border rounded text-[11px] themed-text transition">Export JSON</button>
-              <label class="px-2.5 py-1 themed-surface-2 border rounded text-[11px] themed-text cursor-pointer transition">
+              <button id="btn-export-config" class="px-2.5 py-1 bg-zinc-800 hover:bg-zinc-700 text-gray-200 rounded border border-zinc-700 text-[11px] transition">Export JSON</button>
+              <label class="px-2.5 py-1 bg-zinc-800 hover:bg-zinc-700 text-gray-200 rounded border border-zinc-700 text-[11px] cursor-pointer transition">
                 Import JSON
                 <input id="input-import-config" type="file" accept=".json,application/json" class="hidden" />
               </label>
@@ -839,31 +784,31 @@
           </div>
         </div>
 
-        <div class="p-3 themed-surface-2 border-t flex items-center justify-between shrink-0">
-          <button id="btn-reset-settings" class="px-3 py-1.5 text-xs themed-muted hover:opacity-80 transition">Reset Defaults</button>
+        <div class="p-3 bg-[#0e1015] border-t border-zinc-800 flex items-center justify-between shrink-0">
+          <button id="btn-reset-settings" class="px-3 py-1.5 text-xs text-gray-400 hover:text-white transition">Reset Defaults</button>
           <button id="btn-save-settings" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg transition">Apply Settings</button>
         </div>
       </div>
     </div>
 
     <!-- SAVE / NAME FAVORITE MODAL -->
-    <div id="fav-modal" class="hidden fixed inset-0 z-[2000] bg-black/80 flex items-center justify-center p-3">
-      <div class="w-full max-w-[380px] themed-surface border rounded-xl overflow-hidden shadow-2xl">
+    <div id="fav-modal" class="hidden fixed inset-0 z-[2000] bg-black/85 flex items-center justify-center p-3">
+      <div class="w-full max-w-[380px] bg-[#13161c] border border-zinc-700 rounded-xl overflow-hidden shadow-2xl">
         <div class="px-4 py-2.5 bg-[#11296b] flex items-center justify-between">
           <h2 class="text-sm font-semibold text-white">Save Favorite Location</h2>
           <button id="btn-close-fav" class="text-white/80 hover:text-white text-lg px-1">✕</button>
         </div>
         <div class="p-4 space-y-3 text-xs">
           <div>
-            <label class="block themed-muted mb-1">Favorite Name</label>
-            <input id="fav-name-input" type="text" placeholder="e.g. Flying Field, Home, NVC..." class="w-full themed-input-wrap border rounded px-3 py-2 themed-text focus:outline-none focus:border-sky-500" />
+            <label class="block text-gray-400 mb-1">Favorite Name</label>
+            <input id="fav-name-input" type="text" placeholder="e.g. Flying Field, Home, NVC..." class="w-full bg-zinc-900 border border-zinc-700 rounded px-3 py-2 text-white focus:outline-none focus:border-sky-500" />
           </div>
-          <div class="text-[11px] font-mono themed-muted" id="fav-coords-preview"></div>
+          <div class="text-[11px] font-mono text-gray-400" id="fav-coords-preview"></div>
         </div>
-        <div class="p-3 themed-surface-2 border-t flex items-center justify-between">
-          <button id="btn-remove-fav" class="hidden px-3 py-1.5 text-xs text-red-500 hover:text-red-400 transition">Remove</button>
+        <div class="p-3 bg-[#0e1015] border-t border-zinc-800 flex items-center justify-between">
+          <button id="btn-remove-fav" class="hidden px-3 py-1.5 text-xs text-red-400 hover:text-red-300 transition">Remove</button>
           <div class="flex items-center gap-2 ml-auto">
-            <button id="btn-cancel-fav" class="px-3 py-1.5 text-xs themed-muted hover:opacity-80 transition">Cancel</button>
+            <button id="btn-cancel-fav" class="px-3 py-1.5 text-xs text-gray-400 hover:text-white transition">Cancel</button>
             <button id="btn-save-fav" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg transition">Save Favorite</button>
           </div>
         </div>
@@ -885,10 +830,11 @@
     };
 
     const DEFAULT_SETTINGS = {
-      theme: 'dark',       // 'dark' | 'light'
       forecastAltM: 50,
       windUnit: 'ms',
       altUnit: 'm',
+      rainUnit: 'level',   // 'level' | 'mmh'
+      dayViewMode: 'daytime', // 'daytime' | 'all'
       maxWind: 9.5,
       maxGust: 13.5,
       maxPrecipProb: 25,
@@ -926,8 +872,6 @@
       lastUpdated: null,
       isLive: true,
       kpMap: {},
-      phoneCompassEnabled: false,
-      phoneHeadingDeg: 0,
       mapInstance: null,
       mapMarker: null,
       mapStreetLayer: null,
@@ -942,22 +886,8 @@
     };
 
     // =========================================================================
-    // THEME & STORAGE HELPERS
+    // STORAGE & HELPERS
     // =========================================================================
-    function applyTheme(mode) {
-      const isLight = mode === 'light';
-      document.body.classList.toggle('light-mode', isLight);
-      const btn = document.getElementById('btn-theme-toggle');
-      if (btn) btn.textContent = isLight ? '🌙' : '☀️';
-    }
-
-    function toggleTheme() {
-      state.settings.theme = state.settings.theme === 'light' ? 'dark' : 'light';
-      saveToStorage('openuaswx_settings', state.settings);
-      applyTheme(state.settings.theme);
-      renderDayPills();
-    }
-
     function loadWindowNameStore() {
       try {
         if (window.name && window.name.startsWith('OPENUASWX:')) {
@@ -1042,13 +972,21 @@
       return meters + 'm';
     }
 
-    function formatPrecipIntensity(mm, wmoCode) {
+    function formatRainDisplay(mm, wmoCode, rainUnit) {
       const code = wmoCode ?? 0;
+      const isDry = (!mm || mm <= 0.02) && code < 51;
+
+      if (rainUnit === 'mmh') {
+        if (!mm || mm <= 0.02) return { text: '-', ok: isDry };
+        if (mm < 0.1) return { text: '<0.1', ok: false };
+        return { text: mm.toFixed(1), ok: false };
+      }
+
       if (code === 96 || code === 99) return { text: 'Hail', ok: false };
       if (code === 95) return { text: 'Storm', ok: false };
       if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { text: 'Snow', ok: false };
       if (code === 66 || code === 67) return { text: 'Sleet', ok: false };
-      if ((!mm || mm <= 0.02) && code < 51) return { text: '-', ok: true };
+      if (isDry) return { text: '-', ok: true };
       if (mm > 4.0 || code === 65 || code === 82) return { text: 'Heavy', ok: false };
       if (mm > 1.0 || code === 61 || code === 63 || code === 80 || code === 81) return { text: 'Rain', ok: false };
       return { text: 'Drizzle', ok: false };
@@ -1294,7 +1232,7 @@
       const okWindGust = altVals.wind <= s.maxWind && altVals.gust <= s.maxGust;
       const okTemp = h.t2 >= s.minTemp && h.t2 <= s.maxTemp;
       const okPrecipProb = h.precipProb <= s.maxPrecipProb;
-      const precipInfo = formatPrecipIntensity(h.precipMm, h.wmoCode);
+      const precipInfo = formatRainDisplay(h.precipMm, h.wmoCode, s.rainUnit);
       const okPrecip = precipInfo.ok;
       const okCloud = h.cloud <= s.maxCloud;
       const okVis = h.visKm >= s.minVis;
@@ -1348,12 +1286,12 @@
         </svg>`;
       }
       if (cond === 'cloudy') {
-        return `<svg width="14" height="14" viewBox="0 0 24 24" class="inline-block anim-cloud" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round">
+        return `<svg width="14" height="14" viewBox="0 0 24 24" class="inline-block" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linecap="round">
           <path d="M17.5 19H7a4.5 4.5 0 0 1-.5-8.97A6 6 0 0 1 18 9a4 4 0 0 1-.5 10Z"/>
         </svg>`;
       }
-      return `<svg width="14" height="14" viewBox="0 0 24 24" class="inline-block anim-sun" fill="none" stroke="#4ade80" stroke-width="2" stroke-linecap="round">
-        <circle cx="12" cy="12" r="4" fill="#4ade80" fill-opacity="0.25"/>
+      return `<svg width="14" height="14" viewBox="0 0 24 24" class="inline-block" fill="none" stroke="#facc15" stroke-width="2" stroke-linecap="round">
+        <circle cx="12" cy="12" r="4" fill="#facc15" fill-opacity="0.35"/>
         <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
       </svg>`;
     }
@@ -1376,10 +1314,13 @@
 
       const u = state.settings.windUnit;
       const altM = state.settings.forecastAltM;
-      document.getElementById('th-wind-label').innerHTML = `Wind-Gust<br/><span class="text-[9.5px] font-normal themed-muted">${windUnitLabel(u)} @ ${altM}m (to)</span>`;
+      document.getElementById('th-wind-label').innerHTML = `Wind-Gust<br/><span class="text-[9.5px] font-normal text-gray-400">${windUnitLabel(u)} @ ${altM}m (to)</span>`;
+      document.getElementById('th-rain-label').innerHTML = `Rain<br/><span class="text-[9.5px] font-normal text-gray-400">${state.settings.rainUnit === 'mmh' ? 'mm/h' : 'lvl'}</span>`;
 
+      const isDaytimeOnly = (state.settings.dayViewMode || 'daytime') === 'daytime';
+      const visibleHours = isDaytimeOnly ? day.hours.filter(h => h.hour >= 6 && h.hour <= 20) : day.hours;
       let html = '';
-      for (const h of day.hours) {
+      for (const h of visibleHours) {
         const ev = evaluateHour(h);
         const isSelected = h.hour === state.selectedHour;
         const timeStr = `${String(h.hour).padStart(2, '0')}:00`;
@@ -1466,7 +1407,7 @@
       const meta = document.getElementById('wind-summary-meta');
       dot.className = `w-2.5 h-2.5 rounded-full ${ev.goodToFly ? 'bg-emerald-500' : 'bg-red-500'}`;
       lbl.textContent = ev.goodToFly ? 'Within thresholds' : 'Threshold exceeded';
-      meta.textContent = `Kp ${h.kp.toFixed(1)} · Cloud ${Math.round(h.cloud)}% · Precip ${ev.precipInfo.text}`;
+      meta.textContent = `Kp ${h.kp.toFixed(1)} · Cloud ${Math.round(h.cloud)}% · Rain ${ev.precipInfo.text}`;
     }
 
     function renderCompassAndStats() {
@@ -1489,7 +1430,7 @@
       const wDisp = Math.round(convertWind(altVals.wind, u));
       const gDisp = Math.round(convertWind(altVals.gust, u));
       document.getElementById('stat-wind-gust').innerHTML =
-        `${wDisp}–${gDisp} <span class="text-xs font-normal themed-muted">${uLabel}</span>`;
+        `${wDisp}–${gDisp} <span class="text-xs font-normal text-gray-400">${uLabel}</span>`;
 
       const degFrom = Math.round(altVals.dir);
       const degTo = (degFrom + 180) % 360;
@@ -1499,9 +1440,6 @@
       document.getElementById('compass-needle').setAttribute('transform', `rotate(${degFrom} 70 70)`);
       const windDur = Math.max(0.55, Math.min(3.4, 10 / Math.max(2.5, altVals.wind))).toFixed(2) + 's';
       document.getElementById('compass-svg').style.setProperty('--wind-dur', windDur);
-
-      const dialRot = state.phoneCompassEnabled ? -state.phoneHeadingDeg : 0;
-      document.getElementById('compass-dial-group').setAttribute('transform', `rotate(${dialRot} 70 70)`);
 
       const shear = convertWind(v120.wind - v10.wind, u);
       document.getElementById('stat-wind-shear').textContent =
@@ -1548,7 +1486,6 @@
 
     function renderDayPills() {
       const container = document.getElementById('day-pills');
-      const isLight = state.settings.theme === 'light';
       let html = '';
 
       state.days.forEach((d, idx) => {
@@ -1558,7 +1495,7 @@
         const iconSvg = getDayWeatherIconSvg(cond);
         const isActive = idx === state.selectedDayIdx;
 
-        const darkMap = {
+        const themeMap = {
           thunder: isActive ? 'bg-purple-950 border-purple-400 text-white' : 'bg-purple-950/50 border-purple-800 text-purple-200 hover:bg-purple-900/60',
           rain: isActive ? 'bg-sky-950 border-sky-400 text-white' : 'bg-sky-950/50 border-sky-800 text-sky-200 hover:bg-sky-900/60',
           windy: isActive ? 'bg-red-950 border-red-400 text-white' : 'bg-red-950/50 border-red-800 text-red-200 hover:bg-red-900/60',
@@ -1566,16 +1503,7 @@
           clear: isActive ? 'bg-[#457343] border-white text-white' : 'bg-[#121418] border-zinc-800 text-gray-300 hover:bg-zinc-800'
         };
 
-        const lightMap = {
-          thunder: isActive ? 'bg-purple-700 border-purple-900 text-white' : 'bg-purple-100 border-purple-300 text-purple-900 hover:bg-purple-200',
-          rain: isActive ? 'bg-sky-700 border-sky-900 text-white' : 'bg-sky-100 border-sky-300 text-sky-900 hover:bg-sky-200',
-          windy: isActive ? 'bg-red-700 border-red-900 text-white' : 'bg-red-100 border-red-300 text-red-900 hover:bg-red-200',
-          cloudy: isActive ? 'bg-slate-600 border-slate-900 text-white' : 'bg-slate-200 border-slate-300 text-slate-800 hover:bg-slate-300',
-          clear: isActive ? 'bg-[#3f7a43] border-slate-900 text-white' : 'bg-white border-slate-300 text-slate-800 hover:bg-slate-100'
-        };
-
-        const map = isLight ? lightMap : darkMap;
-        const cls = `py-1 px-0.5 rounded text-[11px] font-medium text-center transition border flex flex-col items-center justify-center gap-0.5 ${map[cond]} ${isActive ? 'font-bold ring-1 ring-white/40' : ''}`;
+        const cls = `py-1 px-0.5 rounded text-[11px] font-medium text-center transition border flex flex-col items-center justify-center gap-0.5 ${themeMap[cond]} ${isActive ? 'font-bold ring-1 ring-white/40' : ''}`;
 
         html += `<button class="${cls}" data-day="${idx}" title="${shortName}: ${cond}">
           <span>${shortName}</span>
@@ -1593,7 +1521,7 @@
     }
 
     // =========================================================================
-    // TAB, PHONE COMPASS & SOURCE SWITCHING
+    // TAB & WEATHER MODEL DROPDOWN
     // =========================================================================
     function setActiveTab(tab) {
       state.activeTab = tab;
@@ -1610,103 +1538,60 @@
       vCompass.classList.add('hidden');
 
       [nForecast, nWind, nCompass].forEach(n => {
-        n.classList.remove('text-emerald-500');
-        n.classList.add('themed-muted');
+        n.classList.remove('text-[#65e61c]');
+        n.classList.add('text-gray-400');
       });
 
       if (tab === 'forecast') {
         vForecast.classList.remove('hidden');
-        nForecast.classList.add('text-emerald-500');
-        nForecast.classList.remove('themed-muted');
+        nForecast.classList.add('text-[#65e61c]');
+        nForecast.classList.remove('text-gray-400');
       } else if (tab === 'wind') {
         vWind.classList.remove('hidden');
-        nWind.classList.add('text-emerald-500');
-        nWind.classList.remove('themed-muted');
+        nWind.classList.add('text-[#65e61c]');
+        nWind.classList.remove('text-gray-400');
       } else if (tab === 'compass') {
         vCompass.classList.remove('hidden');
         vCompass.classList.add('flex', 'flex-col');
-        nCompass.classList.add('text-emerald-500');
-        nCompass.classList.remove('themed-muted');
+        nCompass.classList.add('text-[#65e61c]');
+        nCompass.classList.remove('text-gray-400');
       }
     }
 
-    function handleDeviceOrientation(e) {
-      let heading = null;
-      if (typeof e.webkitCompassHeading === 'number') {
-        heading = e.webkitCompassHeading;
-      } else if (e.alpha !== null && (e.absolute || e.type === 'deviceorientationabsolute')) {
-        heading = (360 - e.alpha) % 360;
-      } else if (e.alpha !== null) {
-        heading = (360 - e.alpha) % 360;
-      }
-      if (heading !== null && !isNaN(heading)) {
-        state.phoneHeadingDeg = Math.round(heading);
-        const btn = document.getElementById('btn-phone-compass');
-        btn.textContent = `🧭 Live: ${state.phoneHeadingDeg}°`;
-        document.getElementById('compass-dial-group').setAttribute('transform', `rotate(${-state.phoneHeadingDeg} 70 70)`);
-      }
-    }
+    function setupModelDropdown() {
+      const btn = document.getElementById('btn-model-select');
+      const menu = document.getElementById('model-dropdown');
+      const label = document.getElementById('model-btn-label');
 
-    async function togglePhoneCompass() {
-      const btn = document.getElementById('btn-phone-compass');
-      const pip = document.getElementById('phone-heading-pip');
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        menu.classList.toggle('hidden');
+      });
 
-      if (state.phoneCompassEnabled) {
-        state.phoneCompassEnabled = false;
-        window.removeEventListener('deviceorientationabsolute', handleDeviceOrientation);
-        window.removeEventListener('deviceorientation', handleDeviceOrientation);
-        btn.textContent = '🧭 Live: OFF';
-        btn.classList.remove('bg-sky-500', 'text-white');
-        btn.classList.add('bg-sky-500/15', 'text-sky-500');
-        pip.classList.add('hidden');
-        document.getElementById('compass-dial-group').setAttribute('transform', 'rotate(0 70 70)');
-        return;
-      }
-
-      if (typeof DeviceOrientationEvent === 'undefined') {
-        showToast('Compass sensor not available on this device');
-        return;
-      }
-
-      if (typeof DeviceOrientationEvent.requestPermission === 'function') {
-        try {
-          const perm = await DeviceOrientationEvent.requestPermission();
-          if (perm !== 'granted') {
-            showToast('Compass permission denied');
-            return;
-          }
-        } catch (err) {
-          showToast('Could not access compass sensor');
-          return;
-        }
-      }
-
-      state.phoneCompassEnabled = true;
-      btn.textContent = '🧭 Live: ON';
-      btn.classList.remove('bg-sky-500/15', 'text-sky-500');
-      btn.classList.add('bg-sky-500', 'text-white');
-      pip.classList.remove('hidden');
-
-      window.addEventListener('deviceorientationabsolute', handleDeviceOrientation, true);
-      window.addEventListener('deviceorientation', handleDeviceOrientation, true);
-      showToast('Phone compass active — point your phone to orient');
-    }
-
-    function setupSourceToggles() {
-      const container = document.getElementById('source-toggles');
-      container.querySelectorAll('.src-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const src = btn.dataset.source;
+      menu.querySelectorAll('.model-opt').forEach(opt => {
+        opt.addEventListener('click', () => {
+          const src = opt.dataset.source;
+          menu.classList.add('hidden');
           if (src === state.weatherSource) return;
           state.weatherSource = src;
-          container.querySelectorAll('.src-btn').forEach(b => {
-            const active = b.dataset.source === src;
-            b.className = active
-              ? 'src-btn px-2 py-0.5 rounded text-[10px] lg:text-xs font-semibold bg-emerald-500 text-black transition'
-              : 'src-btn px-2 py-0.5 rounded text-[10px] lg:text-xs font-medium text-blue-100 hover:bg-white/10 transition';
+          label.textContent = WEATHER_SOURCE_LABELS[src] || 'Auto';
+
+          menu.querySelectorAll('.model-opt').forEach(o => {
+            const active = o.dataset.source === src;
+            o.classList.toggle('text-emerald-400', active);
+            o.classList.toggle('font-semibold', active);
+            o.classList.toggle('text-gray-200', !active);
+            o.children[1].textContent = active ? '✓' : '';
           });
+
           fetchForecast(state.location.lat, state.location.lon, state.location.name);
         });
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#btn-model-select') && !e.target.closest('#model-dropdown')) {
+          menu.classList.add('hidden');
+        }
       });
     }
 
@@ -1813,8 +1698,8 @@
           const lon = parseFloat(coordMatch[2]);
           if (lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180) {
             dropdown.innerHTML = `
-              <button class="w-full text-left px-3 py-2.5 text-xs themed-text hover:bg-sky-500/15 flex items-center gap-2" data-lat="${lat}" data-lon="${lon}" data-name="Pin (${lat.toFixed(4)}, ${lon.toFixed(4)})">
-                <span class="text-emerald-500">📍</span>
+              <button class="w-full text-left px-3 py-2.5 text-xs text-white hover:bg-zinc-800 flex items-center gap-2" data-lat="${lat}" data-lon="${lon}" data-name="Pin (${lat.toFixed(4)}, ${lon.toFixed(4)})">
+                <span class="text-emerald-400">📍</span>
                 <span>Go to coordinates: <b>${lat.toFixed(4)}, ${lon.toFixed(4)}</b></span>
               </button>
             `;
@@ -1840,15 +1725,15 @@
         dropdown.classList.add('hidden');
         return;
       }
-      let html = `<div class="px-3 py-1.5 text-[10px] uppercase tracking-wider themed-muted themed-surface-2 border-b" style="border-color: var(--border-main);">Saved Favorites</div>`;
+      let html = `<div class="px-3 py-1.5 text-[10px] uppercase tracking-wider text-gray-400 bg-zinc-900/80 border-b border-zinc-800">Saved Favorites</div>`;
       state.favorites.forEach((f, idx) => {
         html += `
-          <div class="flex items-center border-b hover:bg-sky-500/10" style="border-color: var(--border-main);">
-            <button class="flex-1 text-left px-3 py-2 text-xs themed-text flex items-center justify-between gap-2 min-w-0" data-lat="${f.lat}" data-lon="${f.lon}" data-name="${escapeHtml(f.name)}">
+          <div class="flex items-center border-b border-zinc-800/50 hover:bg-zinc-800">
+            <button class="flex-1 text-left px-3 py-2 text-xs text-gray-200 flex items-center justify-between gap-2 min-w-0" data-lat="${f.lat}" data-lon="${f.lon}" data-name="${escapeHtml(f.name)}">
               <span class="truncate"><span class="text-yellow-400 mr-1.5">★</span>${escapeHtml(f.name)}</span>
-              <span class="text-[10px] font-mono themed-muted shrink-0">${f.lat.toFixed(2)}, ${f.lon.toFixed(2)}</span>
+              <span class="text-[10px] font-mono text-gray-500 shrink-0">${f.lat.toFixed(2)}, ${f.lon.toFixed(2)}</span>
             </button>
-            <button class="fav-del-btn px-2.5 py-2 themed-muted hover:text-red-500 text-xs shrink-0" data-fav-idx="${idx}" title="Delete favorite">✕</button>
+            <button class="fav-del-btn px-2.5 py-2 text-gray-500 hover:text-red-400 text-xs shrink-0" data-fav-idx="${idx}" title="Delete favorite">✕</button>
           </div>
         `;
       });
@@ -1869,7 +1754,7 @@
 
     async function runGeocodeSearch(query) {
       const dropdown = document.getElementById('search-dropdown');
-      dropdown.innerHTML = `<div class="px-3 py-2.5 text-xs themed-muted">Searching "${escapeHtml(query)}"...</div>`;
+      dropdown.innerHTML = `<div class="px-3 py-2.5 text-xs text-gray-400">Searching "${escapeHtml(query)}"...</div>`;
       dropdown.classList.remove('hidden');
 
       try {
@@ -1877,7 +1762,7 @@
         const data = await res.json();
         const results = data.results || [];
         if (!results.length) {
-          dropdown.innerHTML = `<div class="px-3 py-2.5 text-xs themed-muted">No places found. Try a city name or "lat, lon".</div>`;
+          dropdown.innerHTML = `<div class="px-3 py-2.5 text-xs text-gray-400">No places found. Try a city name or "lat, lon".</div>`;
           return;
         }
         let html = '';
@@ -1885,16 +1770,16 @@
           const parts = [r.name, r.admin1, r.country].filter(Boolean);
           const label = parts.join(', ');
           html += `
-            <button class="w-full text-left px-3 py-2 text-xs themed-text hover:bg-sky-500/10 border-b flex items-center justify-between gap-2" style="border-color: var(--border-main);" data-lat="${r.latitude}" data-lon="${r.longitude}" data-name="${escapeHtml(label)}">
+            <button class="w-full text-left px-3 py-2 text-xs text-gray-200 hover:bg-zinc-800 border-b border-zinc-800/60 flex items-center justify-between gap-2" data-lat="${r.latitude}" data-lon="${r.longitude}" data-name="${escapeHtml(label)}">
               <span class="truncate">📍 ${escapeHtml(label)}</span>
-              <span class="text-[10px] font-mono themed-muted shrink-0">${r.latitude.toFixed(2)}, ${r.longitude.toFixed(2)}</span>
+              <span class="text-[10px] font-mono text-gray-500 shrink-0">${r.latitude.toFixed(2)}, ${r.longitude.toFixed(2)}</span>
             </button>
           `;
         }
         dropdown.innerHTML = html;
         bindDropdownClicks();
       } catch (e) {
-        dropdown.innerHTML = `<div class="px-3 py-2.5 text-xs text-red-500">Search unavailable offline.</div>`;
+        dropdown.innerHTML = `<div class="px-3 py-2.5 text-xs text-red-400">Search unavailable offline.</div>`;
       }
     }
 
@@ -2132,6 +2017,7 @@
       document.getElementById('set-forecast-alt').value = s.forecastAltM;
       document.getElementById('set-wind-unit').value = s.windUnit;
       document.getElementById('set-alt-unit').value = s.altUnit;
+      document.getElementById('set-rain-unit').value = s.rainUnit || 'level';
       document.getElementById('set-max-wind').value = s.maxWind;
       document.getElementById('set-max-gust').value = s.maxGust;
       document.getElementById('set-max-precip-prob').value = s.maxPrecipProb;
@@ -2146,10 +2032,11 @@
     function saveSettingsFromModal() {
       const altInput = parseInt(document.getElementById('set-forecast-alt').value, 10);
       state.settings = {
-        theme: state.settings.theme || 'dark',
         forecastAltM: (!isNaN(altInput) && altInput >= 0 && altInput <= 915) ? altInput : DEFAULT_SETTINGS.forecastAltM,
         windUnit: document.getElementById('set-wind-unit').value,
         altUnit: document.getElementById('set-alt-unit').value,
+        rainUnit: document.getElementById('set-rain-unit').value,
+        dayViewMode: state.settings.dayViewMode || 'daytime',
         maxWind: parseFloat(document.getElementById('set-max-wind').value) || DEFAULT_SETTINGS.maxWind,
         maxGust: parseFloat(document.getElementById('set-max-gust').value) || DEFAULT_SETTINGS.maxGust,
         maxPrecipProb: parseFloat(document.getElementById('set-max-precip-prob').value) || DEFAULT_SETTINGS.maxPrecipProb,
@@ -2166,54 +2053,37 @@
     }
 
     // =========================================================================
-    // SHARE ACTION
+    // PWA SERVICE WORKER REGISTRATION (only when hosted over https/http)
     // =========================================================================
-    function shareForecastSummary() {
-      const day = state.days[state.selectedDayIdx];
-      const h = day?.hours[state.selectedHour];
-      if (!h) return;
-      const ev = evaluateHour(h);
-      const u = state.settings.windUnit;
-      const srcName = WEATHER_SOURCE_LABELS[state.weatherSource] || 'Auto';
-      const wDisp = Math.round(convertWind(ev.altVals.wind, u));
-      const gDisp = Math.round(convertWind(ev.altVals.gust, u));
-      const degFrom = Math.round(ev.altVals.dir);
-      const degTo = (degFrom + 180) % 360;
-      const summary = `open.uas.wx (${srcName}) — ${state.location.name} (${state.location.lat}, ${state.location.lon})\n` +
-        `${day.dateStr} ${String(h.hour).padStart(2, '0')}:00 ${state.timezoneAbbr}\n` +
-        `Wind-Gust @ ${state.settings.forecastAltM}m: ${wDisp}-${gDisp} ${windUnitLabel(u)} (From ${compassCardinal(degFrom)} to ${compassCardinal(degTo)}) | Temp: ${Math.round(h.t2)}°C | Precip: ${ev.precipInfo.text} | Kp: ${h.kp.toFixed(1)}`;
-
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(summary).then(() => showToast('Forecast summary copied!')).catch(() => fallbackCopy(summary));
-      } else {
-        fallbackCopy(summary);
-      }
-    }
-
-    function fallbackCopy(text) {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        showToast('Forecast summary copied!');
-      } catch (e) {
-        showToast('Could not copy summary');
-      }
-      document.body.removeChild(ta);
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
     }
 
     // =========================================================================
     // INIT & EVENT WIRING
     // =========================================================================
     document.addEventListener('DOMContentLoaded', () => {
-      applyTheme(state.settings.theme);
       setupSearch();
-      setupSourceToggles();
+      setupModelDropdown();
+      const dayToggleBtn = document.getElementById('btn-day-toggle');
+      const syncDayToggleBtn = () => {
+        const isDay = (state.settings.dayViewMode || 'daytime') === 'daytime';
+        dayToggleBtn.textContent = isDay ? 'Day' : '24h';
+        dayToggleBtn.classList.toggle('text-amber-300', isDay);
+        dayToggleBtn.classList.toggle('text-blue-100', !isDay);
+      };
+      syncDayToggleBtn();
+      dayToggleBtn.addEventListener('click', () => {
+        state.settings.dayViewMode = (state.settings.dayViewMode || 'daytime') === 'daytime' ? 'all' : 'daytime';
+        saveToStorage('openuaswx_settings', state.settings);
+        syncDayToggleBtn();
+        renderForecastTable();
+        showToast(state.settings.dayViewMode === 'daytime' ? 'Daytime hours only (06:00–20:00)' : 'Showing full 24h day');
+      });
       setupTimelineScrubber();
 
-      document.getElementById('btn-theme-toggle').addEventListener('click', toggleTheme);
       document.getElementById('nav-forecast').addEventListener('click', () => setActiveTab('forecast'));
       document.getElementById('nav-wind').addEventListener('click', () => setActiveTab('wind'));
       document.getElementById('nav-compass').addEventListener('click', () => setActiveTab('compass'));
@@ -2221,7 +2091,6 @@
       document.getElementById('nav-settings').addEventListener('click', openSettingsModal);
       document.getElementById('btn-desktop-settings').addEventListener('click', openSettingsModal);
       document.getElementById('th-wind-click').addEventListener('click', openSettingsModal);
-      document.getElementById('btn-phone-compass').addEventListener('click', togglePhoneCompass);
 
       document.getElementById('btn-close-map').addEventListener('click', () => {
         document.getElementById('map-modal').classList.add('hidden');
@@ -2298,7 +2167,6 @@
             if (data.settings) {
               state.settings = { ...DEFAULT_SETTINGS, ...data.settings };
               saveToStorage('openuaswx_settings', state.settings);
-              applyTheme(state.settings.theme);
             }
             if (Array.isArray(data.favorites)) {
               state.favorites = data.favorites;
@@ -2319,7 +2187,6 @@
       document.getElementById('btn-refresh').addEventListener('click', () => {
         fetchForecast(state.location.lat, state.location.lon, state.location.name);
       });
-      document.getElementById('btn-share').addEventListener('click', shareForecastSummary);
 
       document.getElementById('btn-toggle-higher').addEventListener('click', () => {
         state.showHigherAltitudes = !state.showHigherAltitudes;
@@ -2337,8 +2204,7 @@
       });
       document.getElementById('btn-save-settings').addEventListener('click', saveSettingsFromModal);
       document.getElementById('btn-reset-settings').addEventListener('click', () => {
-        const currentTheme = state.settings.theme;
-        state.settings = { ...DEFAULT_SETTINGS, theme: currentTheme };
+        state.settings = { ...DEFAULT_SETTINGS };
         saveToStorage('openuaswx_settings', state.settings);
         openSettingsModal();
         renderAll();
