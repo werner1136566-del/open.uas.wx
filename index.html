@@ -815,6 +815,29 @@
       </div>
     </div>
 
+    <!-- PWA Install Notification Banner (shown ONLY when browser fires beforeinstallprompt) -->
+    <div id="install-banner" class="hidden fixed bottom-16 lg:bottom-4 left-1/2 -translate-x-1/2 z-[1900] w-[calc(100%-1rem)] max-w-[440px] bg-[#11224d] border border-sky-400/50 rounded-xl p-3 shadow-2xl flex items-center gap-3">
+      <div class="shrink-0 w-9 h-9 rounded-lg bg-[#0b1533] border border-emerald-400/40 flex items-center justify-center">
+        <svg width="22" height="22" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <circle cx="7" cy="8" r="4" stroke="#65e61c" stroke-width="1.6"/>
+          <circle cx="25" cy="8" r="4" stroke="#65e61c" stroke-width="1.6"/>
+          <circle cx="7" cy="24" r="4" stroke="#65e61c" stroke-width="1.6"/>
+          <circle cx="25" cy="24" r="4" stroke="#65e61c" stroke-width="1.6"/>
+          <rect x="9.5" y="9.5" width="13" height="13" rx="5.5" fill="#1e293b" stroke="#65e61c" stroke-width="1.8"/>
+          <circle cx="13.8" cy="15.2" r="1.6" fill="#65e61c"/>
+          <circle cx="18.2" cy="15.2" r="1.6" fill="#65e61c"/>
+        </svg>
+      </div>
+      <div class="flex-1 min-w-0">
+        <div class="text-xs font-semibold text-white">Install open.uas.wx Web App</div>
+        <div class="text-[11px] text-blue-100/85 leading-snug mt-0.5">Faster loading, full-screen scaling, and one-tap home screen access.</div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-pwa-install" class="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold rounded-lg transition">Install</button>
+        <button id="btn-pwa-dismiss" title="Dismiss" class="p-1 text-blue-200/70 hover:text-white text-sm leading-none">✕</button>
+      </div>
+    </div>
+
     <!-- In-App Toast -->
     <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-[2100] bg-zinc-800/95 border border-zinc-600 text-white text-xs px-3.5 py-2 rounded-full shadow-lg pointer-events-none transition-opacity"></div>
   </div>
@@ -2053,13 +2076,31 @@
     }
 
     // =========================================================================
-    // PWA SERVICE WORKER REGISTRATION (only when hosted over https/http)
+    // PWA SERVICE WORKER & INSTALL PROMPT (only shown when browser supports it)
     // =========================================================================
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       });
     }
+
+    let deferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const isStandalone = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
+      let dismissed = false;
+      try { dismissed = sessionStorage.getItem('openuaswx_install_dismissed') === '1'; } catch (err) {}
+      if (!isStandalone && !dismissed) {
+        document.getElementById('install-banner')?.classList.remove('hidden');
+      }
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      document.getElementById('install-banner')?.classList.add('hidden');
+      showToast('open.uas.wx installed!');
+    });
 
     // =========================================================================
     // INIT & EVENT WIRING
@@ -2083,6 +2124,22 @@
         showToast(state.settings.dayViewMode === 'daytime' ? 'Daytime hours only (06:00–20:00)' : 'Showing full 24h day');
       });
       setupTimelineScrubber();
+
+      document.getElementById('btn-pwa-install').addEventListener('click', async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        try {
+          const { outcome } = await deferredInstallPrompt.userChoice;
+          if (outcome === 'accepted') {
+            document.getElementById('install-banner').classList.add('hidden');
+          }
+        } catch (err) {}
+        deferredInstallPrompt = null;
+      });
+      document.getElementById('btn-pwa-dismiss').addEventListener('click', () => {
+        document.getElementById('install-banner').classList.add('hidden');
+        try { sessionStorage.setItem('openuaswx_install_dismissed', '1'); } catch (err) {}
+      });
 
       document.getElementById('nav-forecast').addEventListener('click', () => setActiveTab('forecast'));
       document.getElementById('nav-wind').addEventListener('click', () => setActiveTab('wind'));
